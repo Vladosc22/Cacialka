@@ -75,22 +75,22 @@ export default function RoutineEditor() {
                 <div className="flex items-center gap-2">
                   <Thumb ex={ex} size={40} />
                   <div className="min-w-0 flex-1 truncate text-[16px] font-semibold">{ex?.name ?? 'Deleted exercise'}</div>
-                  <button className="icon-btn h-9 w-9" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp size={18} /></button>
-                  <button className="icon-btn h-9 w-9" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown size={18} /></button>
-                  <button className="icon-btn h-9 w-9 text-bad" onClick={() => setItems(items.filter((_, k) => k !== i))} aria-label="Remove exercise"><X size={18} /></button>
+                  <button className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp size={18} /></button>
+                  <button className="icon-btn" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown size={18} /></button>
+                  <button className="icon-btn text-bad" onClick={() => setItems(items.filter((_, k) => k !== i))} aria-label="Remove exercise"><X size={18} /></button>
                 </div>
                 <div className="mt-3 grid grid-cols-5 gap-2">
-                  <Field label="Sets"><input className="input h-10 px-2 text-center" inputMode="numeric" value={it.sets} onChange={(e) => patch(i, { sets: Number(e.target.value.replace(/\D/g, '')) || 0 })} aria-label="Sets" /></Field>
-                  <Field label="Reps"><input className="input h-10 px-2 text-center" value={it.reps} maxLength={9} placeholder="8-12" onChange={(e) => patch(i, { reps: e.target.value })} aria-label="Target reps" /></Field>
-                  <Field label={u}><input className="input h-10 px-2 text-center" inputMode="decimal" defaultValue={it.targetWeight == null ? '' : show(it.targetWeight)} placeholder="–" onChange={(e) => { const n = numOrNull(e.target.value, 5000); patch(i, { targetWeight: n == null ? null : toKg(n) }); }} aria-label="Target weight" /></Field>
-                  <Field label="RPE"><input className="input h-10 px-2 text-center" inputMode="decimal" value={it.targetRpe ?? ''} placeholder="–" onChange={(e) => patch(i, { targetRpe: numOrNull(e.target.value, 10) })} aria-label="Target RPE" /></Field>
+                  <Field label="Sets"><input className="input px-2 text-center" inputMode="numeric" value={it.sets} onChange={(e) => patch(i, { sets: Number(e.target.value.replace(/\D/g, '')) || 0 })} aria-label="Sets" /></Field>
+                  <Field label="Reps"><input className="input px-2 text-center" value={it.reps} maxLength={9} placeholder="8-12" onChange={(e) => patch(i, { reps: e.target.value })} aria-label="Target reps" /></Field>
+                  <Field label={u}><input className="input px-2 text-center" inputMode="decimal" defaultValue={it.targetWeight == null ? '' : show(it.targetWeight)} placeholder="–" onChange={(e) => { const n = numOrNull(e.target.value, 5000); patch(i, { targetWeight: n == null ? null : toKg(n) }); }} aria-label="Target weight" /></Field>
+                  <Field label="RPE"><input className="input px-2 text-center" inputMode="decimal" value={it.targetRpe ?? ''} placeholder="–" onChange={(e) => patch(i, { targetRpe: numOrNull(e.target.value, 10) })} aria-label="Target RPE" /></Field>
                   <Field label="Rest">
-                    <select className="input h-10 px-1 text-center text-[14px]" value={it.rest} onChange={(e) => patch(i, { rest: Number(e.target.value) })} aria-label="Rest time">
+                    <select className="input px-1 text-center text-[14px]" value={it.rest} onChange={(e) => patch(i, { rest: Number(e.target.value) })} aria-label="Rest time">
                       {[...new Set([...REST_OPTIONS, it.rest])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{restLabel(s)}</option>)}
                     </select>
                   </Field>
                 </div>
-                <input className="input mt-2 h-10 text-[15px]" value={it.notes} placeholder="Notes for this exercise" onChange={(e) => patch(i, { notes: e.target.value })} aria-label="Exercise notes" />
+                <input className="input mt-2 text-[15px]" value={it.notes} placeholder="Notes for this exercise" onChange={(e) => patch(i, { notes: e.target.value })} aria-label="Exercise notes" />
               </div>
             );
           })}

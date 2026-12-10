@@ -55,13 +55,13 @@ export default function You() {
             </Setting>
             <Setting label="Weekly target" hint="Workouts per week for your streak">
               <div className="flex items-center gap-1">
-                <button className="icon-btn h-9 w-9 bg-card2" onClick={() => void setSetting('weeklyTarget', Math.max(1, settings.weeklyTarget - 1))} aria-label="Fewer">−</button>
+                <button className="icon-btn bg-card2" onClick={() => void setSetting('weeklyTarget', Math.max(1, settings.weeklyTarget - 1))} aria-label="Fewer">−</button>
                 <span className="w-6 text-center text-[16px] font-semibold tabular-nums">{settings.weeklyTarget}</span>
-                <button className="icon-btn h-9 w-9 bg-card2" onClick={() => void setSetting('weeklyTarget', Math.min(7, settings.weeklyTarget + 1))} aria-label="More">+</button>
+                <button className="icon-btn bg-card2" onClick={() => void setSetting('weeklyTarget', Math.min(7, settings.weeklyTarget + 1))} aria-label="More">+</button>
               </div>
             </Setting>
             <Setting label="Default rest" hint="For exercises added to an empty workout">
-              <select className="input h-9 w-28 text-[15px]" value={settings.defaultRest} onChange={(e) => void setSetting('defaultRest', Number(e.target.value))} aria-label="Default rest">
+              <select className="input w-28 text-[15px]" value={settings.defaultRest} onChange={(e) => void setSetting('defaultRest', Number(e.target.value))} aria-label="Default rest">
                 {REST_OPTIONS.filter(Boolean).map((s) => <option key={s} value={s}>{restLabel(s)}</option>)}
               </select>
             </Setting>
@@ -143,7 +143,7 @@ function Setting({ label, hint, children }: { label: string; hint?: string; chil
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? 'bg-good' : 'bg-white/15'}`}>
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full after:absolute after:-inset-2 after:content-[''] transition-colors duration-200 ${on ? 'bg-good' : 'bg-white/15'}`}>
       <span className={`absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform duration-200 ease-out ${on ? 'translate-x-[22px]' : 'translate-x-[2px]'}`} />
     </button>
   );

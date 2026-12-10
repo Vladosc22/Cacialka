@@ -72,9 +72,9 @@ function Overview() {
 
       <Section title="Weekly report" right={
         <div className="flex items-center">
-          <button className="icon-btn h-9 w-9" onClick={() => setOffset(offset - 1)} aria-label="Previous week"><ChevronLeft size={20} /></button>
+          <button className="icon-btn" onClick={() => setOffset(offset - 1)} aria-label="Previous week"><ChevronLeft size={20} /></button>
           <span className="min-w-[96px] text-center text-[13px] text-muted">{offset === 0 ? 'This week' : `${formatDate(wk.start, { day: 'numeric', month: 'short' })} – ${formatDate(wk.end, { day: 'numeric', month: 'short' })}`}</span>
-          <button className="icon-btn h-9 w-9" disabled={offset >= 0} onClick={() => setOffset(offset + 1)} aria-label="Next week"><ChevronRight size={20} /></button>
+          <button className="icon-btn" disabled={offset >= 0} onClick={() => setOffset(offset + 1)} aria-label="Next week"><ChevronRight size={20} /></button>
         </div>
       }>
         <div className="card p-4">
@@ -212,7 +212,7 @@ function Muscles() {
       <Section title="Distribution" right={<span className="text-[13px] text-muted">sets</span>}>
         <div className="card divide-y divide-line/60">
           {ranked.map((m) => (
-            <button key={m} onClick={() => setSel(m)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${sel === m ? 'bg-white/[0.05]' : ''}`}>
+            <button key={m} onClick={() => setSel(m)} className={`flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left ${sel === m ? 'bg-white/[0.05]' : ''}`}>
               <span className="w-24 shrink-0 text-[14px]">{MUSCLE_LABEL[m]}</span>
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
                 <span className="block h-full rounded-full" style={{ width: `${(act[m].sets / maxSets) * 100}%`, background: HEAT[Math.max(1, intensityLevel(act[m].sets, days))] }} />

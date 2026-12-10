@@ -166,7 +166,7 @@ function SectionHead({ title, right }: { title: string; right?: ReactNode }) {
 
 function ViewToggle({ view, setView }: { view: 'grid' | 'list'; setView: (v: 'grid' | 'list') => void }) {
   return (
-    <button className="icon-btn -mr-2 h-9 w-9" onClick={() => setView(view === 'grid' ? 'list' : 'grid')} aria-label={view === 'grid' ? 'Show as list' : 'Show as grid'}>
+    <button className="icon-btn -mr-2" onClick={() => setView(view === 'grid' ? 'list' : 'grid')} aria-label={view === 'grid' ? 'Show as list' : 'Show as grid'}>
       {view === 'grid' ? <List size={20} /> : <LayoutGrid size={19} />}
     </button>
   );

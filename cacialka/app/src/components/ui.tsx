@@ -142,7 +142,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`h-8 flex-1 rounded-lg text-[14px] font-medium transition-colors duration-150 ${value === o.value ? 'bg-white/15 text-white' : 'text-muted'}`}
+          className={`h-11 flex-1 rounded-lg text-[14px] font-medium transition-colors duration-150 ${value === o.value ? 'bg-white/15 text-white' : 'text-muted'}`}
         >
           {o.label}
         </button>

@@ -44,6 +44,8 @@ Rules worth knowing:
   (<4 light, <10 moderate, ≥10 high).
 - Exercises used in logged workouts can't be deleted (it would break history); edit them instead.
 - Weights are always stored in kg. **You → Weight unit** switches display and entry to lb without changing history.
+- During a workout the screen stays on (Screen Wake Lock) so the phone doesn't lock between sets.
+- Every control is at least 44px tall for one-handed use; below 360px wide the logger hides the Previous column (kg/reps hints still show last time).
 - Reorder exercises by dragging (exercise ⋮ → Reorder exercises in a workout, or Reorder in the routine editor).
 - **You → Notify when rest ends** sends a system notification if the app is in the background
   (iPhone: only the Home Screen app, iOS 16.4+, and iOS may delay it until you return because it pauses web apps).

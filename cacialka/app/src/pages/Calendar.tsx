@@ -186,11 +186,11 @@ function DayPanel({ date, events, sessions, routineName }: { date: string; event
       {!sessions.length && !scheduled.length && !isRest && <p className="mt-2 text-[14px] text-muted">Nothing planned.</p>}
 
       <div className="mt-4 flex gap-2">
-        <select className="input h-10 flex-1 text-[15px]" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Routine to schedule">
+        <select className="input flex-1 text-[15px]" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Routine to schedule">
           <option value="">Schedule a routine…</option>
           {routines.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
-        <button className="btn-primary btn-sm h-10" disabled={!pick} onClick={async () => { await scheduleRoutine(date, pick); setPick(''); toast('Scheduled', 'good'); }}>Add</button>
+        <button className="btn-primary btn-sm" disabled={!pick} onClick={async () => { await scheduleRoutine(date, pick); setPick(''); toast('Scheduled', 'good'); }}>Add</button>
       </div>
       {!isRest && <button className="btn-secondary btn-sm mt-2 w-full" onClick={async () => { await markRestDay(date); toast('Marked as rest day'); }}><Moon size={15} /> Mark as rest day</button>}
 

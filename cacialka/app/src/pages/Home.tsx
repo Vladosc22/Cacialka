@@ -89,7 +89,7 @@ export default function Home() {
         </section>
 
         {/* This week */}
-        <Section title="This week" right={<Link to="/progress" className="flex items-center text-[14px] text-accent">Report <ChevronRight size={16} /></Link>}>
+        <Section title="This week" right={<Link to="/progress" className="-mr-1 flex min-h-11 items-center px-1 text-[14px] text-accent">Report <ChevronRight size={16} /></Link>}>
           <div className="card p-4">
             <div className="flex justify-between" aria-label="Days this week">
               {weekDays.map((d) => (
@@ -109,7 +109,7 @@ export default function Home() {
           </div>
         </Section>
 
-        <Section title="Muscles this week" right={<Link to="/progress?tab=muscles" className="flex items-center text-[14px] text-accent">Anatomy <ChevronRight size={16} /></Link>}>
+        <Section title="Muscles this week" right={<Link to="/progress?tab=muscles" className="-mr-1 flex min-h-11 items-center px-1 text-[14px] text-accent">Anatomy <ChevronRight size={16} /></Link>}>
           <Link to="/progress?tab=muscles" className="card flex items-center justify-center gap-6 p-4" aria-label="Open muscle anatomy">
             {(['front', 'back'] as const).map((v) => (
               <Body key={v} view={v} className="h-44" base="#2a2a30" stroke="#18181c" fill={(m) => HEAT[intensityLevel(activity[m].sets, 7)]} />
@@ -119,7 +119,7 @@ export default function Home() {
         </Section>
 
         {recentPrs.length > 0 && (
-          <Section title="Recent records" right={<Link to="/progress?tab=records" className="flex items-center text-[14px] text-accent">All <ChevronRight size={16} /></Link>}>
+          <Section title="Recent records" right={<Link to="/progress?tab=records" className="-mr-1 flex min-h-11 items-center px-1 text-[14px] text-accent">All <ChevronRight size={16} /></Link>}>
             <div className="card divide-y divide-line/60">
               {recentPrs.map((p) => (
                 <Link key={p.id} to={`/library/${p.exerciseId}`} className="flex items-center gap-3 px-4 py-3">
@@ -136,7 +136,7 @@ export default function Home() {
         )}
 
         {ix.completed.length > 0 && (
-          <Section title="Recent workouts" right={<Link to="/workouts?tab=history" className="flex items-center text-[14px] text-accent">History <ChevronRight size={16} /></Link>}>
+          <Section title="Recent workouts" right={<Link to="/workouts?tab=history" className="-mr-1 flex min-h-11 items-center px-1 text-[14px] text-accent">History <ChevronRight size={16} /></Link>}>
             <div className="card divide-y divide-line/60">
               {ix.completed.slice(0, 3).map((s) => {
                 const st = sessionStats(s, ix);

@@ -50,6 +50,18 @@ export default function Logger() {
   const [timerSheet, setTimerSheet] = useState(false);
   const [saveSheet, setSaveSheet] = useState(false);
   const [reorder, setReorder] = useState(false);
+
+  // Keep the screen on during a workout so the phone doesn't lock between sets.
+  useEffect(() => {
+    if (!active || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    const acquire = () => {
+      if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((l) => { lock = l; }).catch(() => undefined);
+    };
+    acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => { document.removeEventListener('visibilitychange', acquire); void lock?.release().catch(() => undefined); };
+  }, [active?.id]); // re-lock only when a different workout starts
   const [routineName, setRoutineName] = useState('');
   const name = useField(active?.name ?? '', (v) => active && void updateSession(active.id, { name: v.slice(0, 60) || 'Workout' }));
   const notes = useField(active?.notes ?? '', (v) => active && void updateSession(active.id, { notes: v }));
@@ -116,10 +128,10 @@ export default function Logger() {
       </header>
 
       <div className="px-4 pt-4">
-        <input {...name} className="w-full bg-transparent text-[24px] font-bold tracking-[-0.02em] outline-none" aria-label="Workout name" maxLength={60} />
+        <input {...name} className="h-11 w-full bg-transparent text-[24px] font-bold tracking-[-0.02em] outline-none" aria-label="Workout name" maxLength={60} />
         <div className="text-[13px] text-muted">{formatDate(active.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         <textarea {...notes} rows={lines(notes.value)} placeholder="Workout notes: sleep, energy, how it went…" aria-label="Workout notes"
-          className="mt-3 w-full resize-none rounded-xl bg-card px-3 py-2.5 text-[15px] leading-snug outline-none placeholder:text-faint focus:ring-2 focus:ring-accent/50" />
+          className="mt-3 min-h-12 w-full resize-none rounded-xl bg-card px-3 py-3 text-[15px] leading-snug outline-none placeholder:text-faint focus:ring-2 focus:ring-accent/50" />
       </div>
 
       {ses.length === 0 && <Empty title="No exercises yet" body="Add the first exercise to start logging sets." />}
@@ -191,7 +203,7 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
   return (
     <section className="mt-6 px-4" aria-label={ex?.name}>
       <div className="flex items-center gap-3">
-        <Link to={`/library/${se.exerciseId}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <Link to={`/library/${se.exerciseId}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
           <Thumb ex={ex} size={42} />
           <span className="truncate text-[17px] font-semibold text-accent">{ex?.name ?? 'Deleted exercise'}</span>
         </Link>
@@ -199,16 +211,16 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
         <button className="icon-btn -mr-2" onClick={() => setMenu(true)} aria-label={`Options for ${ex?.name}`}><EllipsisVertical size={20} /></button>
       </div>
       <textarea {...notes} rows={lines(notes.value)} placeholder="Add notes here…" aria-label={`Notes for ${ex?.name}`}
-        className="mt-2 w-full resize-none bg-transparent text-[15px] leading-snug text-white/90 outline-none placeholder:text-faint" />
+        className="mt-1 min-h-11 w-full resize-none bg-transparent py-2.5 text-[15px] leading-snug text-white/90 outline-none placeholder:text-faint" />
       <div className="flex items-center gap-3 text-[14px]">
-        <button className="flex items-center gap-1.5 py-1 text-accent" onClick={() => setRestSheet(true)}>
+        <button className="-ml-1 flex min-h-11 items-center gap-1.5 px-1 text-accent" onClick={() => setRestSheet(true)}>
           <Timer size={16} /> Rest timer: {restLabel(se.rest)}
         </button>
         {se.targetReps && <span className="text-muted">Target {se.targetReps} reps</span>}
       </div>
 
-      <div className="mt-2 grid grid-cols-[36px_minmax(0,1fr)_64px_56px_52px_44px] items-center gap-x-1 px-1 text-[12px] font-medium text-faint">
-        <span className="text-center">Set</span><span className="pl-1">Previous</span><span className="text-center">{u}</span><span className="text-center">Reps</span><span className="text-center">RPE</span>
+      <div className="mt-2 grid grid-cols-[30px_minmax(0,1fr)_54px_48px_44px] min-[360px]:grid-cols-[34px_minmax(0,1fr)_62px_54px_48px_44px] items-center gap-x-1 px-1 text-[12px] font-medium text-faint">
+        <span className="text-center">Set</span><span className="hidden pl-1 min-[360px]:block">Previous</span><span className="text-center">{u}</span><span className="text-center">Reps</span><span className="text-center">RPE</span>
         <span className="flex justify-center"><Check size={15} /></span>
       </div>
       <div className="mt-1 space-y-1">
@@ -217,7 +229,7 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
           return <SetRow key={s.id} s={s} label={s.warmup ? 'W' : String(idx + 1)} prev={s.warmup ? undefined : prev[idx]} rest={se.rest} autoRest={autoRest} />;
         })}
       </div>
-      <button className="btn mt-2 h-10 w-full bg-card2 text-[15px] font-medium" onClick={() => void addSet(se.id)}><Plus size={17} /> Add set</button>
+      <button className="btn mt-2 h-12 w-full bg-card2 text-[15px] font-medium" onClick={() => void addSet(se.id)}><Plus size={17} /> Add set</button>
 
       <Sheet open={menu} onClose={() => setMenu(false)} title={ex?.name}>
         <SheetAction icon={<ArrowUp size={20} />} onClick={() => { void moveSessionExercise(se.id, -1); setMenu(false); }}>{first ? 'Already first' : 'Move up'}</SheetAction>
@@ -260,12 +272,12 @@ function SetRow({ s, label, prev, rest: restSec, autoRest }: { s: SetEntry; labe
     if (autoRest && restSec > 0) rest.start(restSec);
   };
 
-  const cell = `h-9 w-full rounded-lg text-center text-[16px] font-semibold tabular-nums outline-none placeholder:font-medium placeholder:text-faint focus:ring-2 focus:ring-accent/60 ${s.completed ? 'bg-transparent' : 'bg-white/[0.06]'}`;
+  const cell = `h-11 w-full rounded-xl text-center text-[16px] font-semibold tabular-nums outline-none placeholder:font-medium placeholder:text-faint focus:ring-2 focus:ring-accent/60 ${s.completed ? 'bg-transparent' : 'bg-white/[0.06]'}`;
   return (
-    <div className={`grid grid-cols-[36px_minmax(0,1fr)_64px_56px_52px_44px] items-center gap-x-1 rounded-xl px-1 py-1 transition-colors duration-200 ${s.completed ? 'bg-good/[0.18]' : ''}`}>
-      <button className={`h-9 rounded-lg text-[15px] font-bold ${s.warmup ? 'text-warn' : ''}`} onClick={() => setMenu(true)} aria-label={`Set ${label} options`}>{label}</button>
+    <div className={`grid grid-cols-[30px_minmax(0,1fr)_54px_48px_44px] min-[360px]:grid-cols-[34px_minmax(0,1fr)_62px_54px_48px_44px] items-center gap-x-1 rounded-xl px-1 py-1 transition-colors duration-200 ${s.completed ? 'bg-good/[0.18]' : ''}`}>
+      <button className={`h-11 rounded-xl text-[16px] font-bold ${s.warmup ? 'text-warn' : ''}`} onClick={() => setMenu(true)} aria-label={`Set ${label} options`}>{label}</button>
       <button
-        className="truncate pl-1 text-left text-[14px] tabular-nums text-faint"
+        className="hidden h-11 truncate pl-1 text-left text-[14px] tabular-nums text-faint min-[360px]:block"
         disabled={!prev}
         aria-label={prev ? `Use previous: ${show(prev.weight ?? 0)} ${u} × ${prev.reps}` : 'No previous set'}
         onClick={() => prev && void updateSet(s.id, { weight: prev.weight, reps: prev.reps })}
@@ -279,7 +291,7 @@ function SetRow({ s, label, prev, rest: restSec, autoRest }: { s: SetEntry; labe
         onClick={() => void check()}
         aria-pressed={s.completed}
         aria-label={s.completed ? `Mark set ${label} not done` : `Complete set ${label}`}
-        className={`mx-auto flex h-9 w-9 items-center justify-center rounded-lg transition-[background-color,transform] duration-150 active:scale-90 ${s.completed ? 'bg-good text-black' : 'bg-white/[0.08] text-white/50'}`}
+        className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-[background-color,transform] duration-150 active:scale-90 ${s.completed ? 'bg-good text-black' : 'bg-white/[0.08] text-white/50'}`}
       >
         <Check size={19} strokeWidth={3} />
       </button>

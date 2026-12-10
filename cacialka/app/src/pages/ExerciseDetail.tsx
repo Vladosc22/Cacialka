@@ -157,7 +157,7 @@ export default function ExerciseDetail() {
                   <p className="whitespace-pre-wrap text-[15px] leading-snug">{n.text}</p>
                   <p className="mt-1 text-[12px] text-faint">{new Date(n.updatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
                 </div>
-                <button className="icon-btn h-8 w-8 text-faint" aria-label="Delete note" onClick={async () => { if (await confirm({ title: 'Delete note?', confirm: 'Delete', danger: true })) void deleteNote(n.id); }}><Trash2 size={16} /></button>
+                <button className="icon-btn text-faint" aria-label="Delete note" onClick={async () => { if (await confirm({ title: 'Delete note?', confirm: 'Delete', danger: true })) void deleteNote(n.id); }}><Trash2 size={16} /></button>
               </div>
             ))}
             {workoutNotes.map(({ s, text }, i) => (
