@@ -9,7 +9,7 @@ import { formatDate } from '../lib/dates';
 import { MUSCLE_LABEL } from '../db/types';
 import { MuscleFigure } from '../components/Body';
 import { Empty, Page, PageHeader, PhotoLoop, Section, Stat, useConfirm, useToast } from '../components/ui';
-import { PHOTO_CREDIT, photosFor } from '../data/photos';
+import { photoCredit, photosFor } from '../data/photos';
 import { FavButton } from './Library';
 
 const ExerciseChart = lazy(() => import('../components/ExerciseChart'));
@@ -152,7 +152,11 @@ export default function ExerciseDetail() {
                 </figure>
               ))}
             </div>
-            <p className="mt-2 text-[12px] text-faint">{PHOTO_CREDIT}</p>
+            <p className="mt-2 text-[12px] text-faint">
+              <a className="underline" href={photoCredit(id).href} target="_blank" rel="noreferrer">{photoCredit(id).label}</a>
+              {' · '}
+              {photoCredit(id).licenseHref ? <a className="underline" href={photoCredit(id).licenseHref} target="_blank" rel="noreferrer">{photoCredit(id).license}</a> : photoCredit(id).license}
+            </p>
           </Section>
         )}
 
