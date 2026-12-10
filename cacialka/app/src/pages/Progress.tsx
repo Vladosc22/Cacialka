@@ -11,7 +11,7 @@ import {
 } from '../lib/stats';
 import { addDays, formatDate, fromISODate, startOfWeek, toISODate, todayISO } from '../lib/dates';
 import { MUSCLES, MUSCLE_LABEL, type MuscleId } from '../db/types';
-import { Body, HEAT } from '../components/Body';
+import { ANATOMY, Body, HEAT } from '../components/Body';
 import { Empty, Page, PageHeader, Section, Segmented, Stat, useConfirm } from '../components/ui';
 
 type Tab = 'overview' | 'muscles' | 'exercises' | 'records';
@@ -217,7 +217,7 @@ function Muscles() {
         <div className="flex items-start justify-center gap-4">
           {(['front', 'back'] as const).map((v) => (
             <div key={v} className="flex flex-col items-center">
-              <Body view={v} className="h-[300px] max-w-[46vw] md:h-[380px]" base="#2a2a30" stroke="#18181c" selected={sel}
+              <Body view={v} className="h-[300px] max-w-[46vw] md:h-[380px]" base={ANATOMY.base} stroke={ANATOMY.seam} selected={sel}
                 onSelect={(m) => setSel(sel === m ? null : m)} fill={(m) => HEAT[intensityLevel(act[m].sets, days)]} />
               <span className="mt-1 text-[12px] text-faint">{v === 'front' ? 'Front' : 'Back'}</span>
             </div>

@@ -168,18 +168,18 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 export const artSrc = (ex: Exercise | undefined) => ex?.image ?? (ex ? photosFor(ex.id)[0] : undefined);
 
 /** Exercise picture: the user's own image, a real photo of the movement, or the generated muscle illustration. */
-export function ExerciseArt({ ex, className = '', crop, figureClass }: { ex: Exercise | undefined; className?: string; crop?: 'upper' | 'lower' | 'full'; figureClass?: string }) {
+export function ExerciseArt({ ex, className = '', crop, figureClass, compact }: { ex: Exercise | undefined; className?: string; crop?: 'upper' | 'lower' | 'full'; figureClass?: string; compact?: boolean }) {
   if (!ex) return <div className={className} />;
   const src = artSrc(ex);
   if (src) return <img src={src} alt="" loading="lazy" decoding="async" className={`h-full w-full object-cover ${className}`} />;
-  if (hasAnimation(ex.id)) return <ExerciseAnimation exercise={ex} play={false} className={`h-full w-full ${className}`} />;
+  if (hasAnimation(ex.id)) return <ExerciseAnimation exercise={ex} play={false} compact={compact} className={`h-full w-full ${className}`} />;
   return <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} className={figureClass ?? className} crop={crop} />;
 }
 
 export function Thumb({ ex, size = 40 }: { ex: Exercise | undefined; size?: number }) {
   return (
     <div className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card2" style={{ width: size, height: size }}>
-      <ExerciseArt ex={ex} figureClass="h-[88%] w-[88%]" />
+      <ExerciseArt ex={ex} figureClass="h-[88%] w-[88%]" compact />
     </div>
   );
 }

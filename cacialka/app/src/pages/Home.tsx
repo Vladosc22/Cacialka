@@ -7,7 +7,7 @@ import { useData } from '../lib/data';
 import { useSuggest, useUnit } from '../lib/units';
 import { fmtNum, intensityLevel, muscleActivity, PR_LABEL, sessionStats, weekStreaks, weekSummary, totals } from '../lib/stats';
 import { addDays, formatDate, formatDurationWords, startOfWeek, toISODate, todayISO } from '../lib/dates';
-import { Body, HEAT } from '../components/Body';
+import { ANATOMY, Body, HEAT } from '../components/Body';
 import { Page, PageHeader, Section, Stat } from '../components/ui';
 import { APP_NAME } from '../config';
 import { useStartRoutine } from './Workouts';
@@ -148,7 +148,7 @@ export default function Home() {
         <Section title="Muscles this week" right={<Link to="/progress?tab=muscles" className="-mr-1 flex min-h-11 items-center px-1 text-[14px] text-accent">Anatomy <ChevronRight size={16} /></Link>}>
           <Link to="/progress?tab=muscles" className="card flex items-center justify-center gap-6 p-4" aria-label="Open muscle anatomy">
             {(['front', 'back'] as const).map((v) => (
-              <Body key={v} view={v} className="h-44" base="#2a2a30" stroke="#18181c" fill={(m) => HEAT[intensityLevel(activity[m].sets, 7)]} />
+              <Body key={v} view={v} className="h-44" base={ANATOMY.base} stroke={ANATOMY.seam} fill={(m) => HEAT[intensityLevel(activity[m].sets, 7)]} />
             ))}
           </Link>
           {(() => {

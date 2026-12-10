@@ -116,6 +116,13 @@ export function Body({ view, fill, onSelect, selected, crop = 'full', className,
 /** Heat scale for the anatomy page: not trained → high. */
 export const HEAT = ['#3a3a42', '#6b3a3a', '#b8443d', '#ff4d3f'];
 export const PRIMARY_RED = '#ff453a';
+
+/**
+ * Dark anatomy style shared by the "Muscles this week" map and the exercise animations (one source of truth).
+ * region: an untrained muscle; base: joints and silhouette behind the regions; seam: the gaps between muscles
+ * (the card colour, so seams read as cuts rather than outlines); red: a worked muscle, assisting muscles use it at `assistOpacity`.
+ */
+export const ANATOMY = { region: HEAT[0], base: '#2a2a30', seam: '#18181c', red: PRIMARY_RED, assistOpacity: 0.4 } as const;
 export const SECONDARY_RED = '#f29a92';
 export const MUSCLE_GRAY = '#cfcfd4';
 
