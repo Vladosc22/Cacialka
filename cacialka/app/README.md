@@ -50,6 +50,11 @@ Rules worth knowing:
 - **You → Notify when rest ends** sends a system notification if the app is in the background
   (iPhone: only the Home Screen app, iOS 16.4+, and iOS may delay it until you return because it pauses web apps).
 
+Exercise photos: 46 built-in exercises show real start/finish photos (`public/exercises/<id>/`, listed in
+`src/data/photos.ts`), hand-picked from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is released
+into the public domain (Unlicense). Exercises without a clear photo, and custom exercises, show the muscle map;
+a photo you upload always takes priority.
+
 The owner's 4-day program (Upper 1 / Lower 1 / Upper 2 / Lower 2, Mon/Tue/Thu/Fri) and 49 exercises are seeded on first open.
 No fake workout history is created. Change the app name in `src/config.ts`, `index.html` and `public/manifest.webmanifest`.
 

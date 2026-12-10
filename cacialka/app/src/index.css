@@ -46,6 +46,10 @@ input[type='number'] { -moz-appearance: textfield; }
 .anim-fade { animation: fade-in 200ms ease-out; }
 .anim-toast { animation: toast-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
 @media (min-width: 768px) { .anim-sheet { animation: modal-in 200ms cubic-bezier(0.23, 1, 0.32, 1); } }
+/* Start → finish photo loop on the exercise page. */
+@keyframes photo-loop { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.photo-loop { animation: photo-loop 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .photo-loop { animation: none; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }

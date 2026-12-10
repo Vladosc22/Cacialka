@@ -5,7 +5,8 @@ import { useData } from '../lib/data';
 import { toggleFavorite } from '../lib/actions';
 import { EQUIPMENT, EXERCISE_TYPES, MUSCLES, MUSCLE_LABEL, PATTERNS, type Exercise, type MuscleId } from '../db/types';
 import { MuscleFigure } from '../components/Body';
-import { Empty, ExerciseArt, PageHeader, Sheet, Thumb } from '../components/ui';
+import { artSrc, Empty, ExerciseArt, PageHeader, PhotoLoop, Sheet, Thumb } from '../components/ui';
+import { photosFor } from '../data/photos';
 
 type Sort = 'name' | 'recent' | 'used';
 interface Filters { equipment: string[]; type: string[]; pattern: string[]; secondary: boolean; sort: Sort }
@@ -140,7 +141,9 @@ function ExerciseBrowser({ mode, onClose, onPick }: { mode: 'browse' | 'pick'; o
       <Sheet open={!!info} onClose={() => setInfo(null)} title={info?.name}>
         {info && (
           <div>
-            <div className="mb-3 flex h-48 items-center justify-center rounded-2xl bg-card"><ExerciseArt ex={info} className="h-full max-w-full" /></div>
+            <div className="mb-3 flex h-52 items-center justify-center overflow-hidden rounded-2xl bg-card">
+              {photosFor(info.id).length > 0 && !info.image ? <PhotoLoop srcs={photosFor(info.id)} alt={`${info.name} demonstration`} className="h-full w-full" /> : <ExerciseArt ex={info} figureClass="h-full max-w-full" />}
+            </div>
             <p className="text-[15px] leading-snug text-white/90">{info.description}</p>
             {info.instructions.length > 0 && (
               <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[15px] leading-snug text-muted">
@@ -221,8 +224,9 @@ function Cards({ list, view, favSet, picked, onTap, onInfo }: {
         return (
           <div key={e.id} className={`relative overflow-hidden rounded-2xl bg-card2 transition-shadow duration-150 ${sel ? 'ring-2 ring-accent' : ''}`}>
             <button onClick={() => onTap(e)} className="block w-full text-left active:opacity-80" aria-label={e.name}>
-              <div className="flex aspect-[1/1] items-center justify-center bg-card pt-3">
-                <ExerciseArt ex={e} className={e.image ? 'h-full w-full' : 'h-[86%] w-[86%]'} />
+              <div className={`relative flex aspect-[1/1] items-center justify-center bg-card ${artSrc(e) ? '' : 'pt-3'}`}>
+                <ExerciseArt ex={e} figureClass="h-[86%] w-[86%]" />
+                {artSrc(e) && <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/55 to-transparent" />}
               </div>
               <div className="min-h-[76px] px-3 pb-3 pt-2.5">
                 <div className="line-clamp-2 text-[15px] font-semibold leading-tight">{e.name}</div>

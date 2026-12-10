@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { X } from 'lucide-react';
 import type { Exercise } from '../db/types';
 import { MuscleFigure } from './Body';
+import { photosFor } from '../data/photos';
 
 // ---------- Toasts & confirm dialog ----------
 
@@ -105,7 +106,7 @@ export function SheetAction({ icon, children, onClick, danger }: { icon?: ReactN
 
 export function PageHeader({ title, left, right, sub, wide }: { title: ReactNode; left?: ReactNode; right?: ReactNode; sub?: ReactNode; wide?: boolean }) {
   return (
-    <header className="pt-safe sticky top-0 z-30 bg-bg/85 backdrop-blur-xl">
+    <header className="pt-safe sticky top-0 z-30 bg-bg/95 backdrop-blur-xl">
       <div className={`mx-auto flex h-14 items-center gap-1 px-2 ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}>
         {left}
         <h1 className={`min-w-0 flex-1 truncate text-[22px] font-bold tracking-[-0.02em] ${left ? '' : 'pl-2'}`}>{title}</h1>
@@ -161,17 +162,31 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   );
 }
 
-/** Exercise picture: the user's own image when set, otherwise the generated muscle illustration. */
-export function ExerciseArt({ ex, className = '', crop }: { ex: Exercise | undefined; className?: string; crop?: 'upper' | 'lower' | 'full' }) {
+/** Picture source for an exercise: the user's own image, then the bundled photo, else none (muscle map). */
+export const artSrc = (ex: Exercise | undefined) => ex?.image ?? (ex ? photosFor(ex.id)[0] : undefined);
+
+/** Exercise picture: the user's own image, a real photo of the movement, or the generated muscle illustration. */
+export function ExerciseArt({ ex, className = '', crop, figureClass }: { ex: Exercise | undefined; className?: string; crop?: 'upper' | 'lower' | 'full'; figureClass?: string }) {
   if (!ex) return <div className={className} />;
-  if (ex.image) return <img src={ex.image} alt="" className={`object-cover ${className}`} />;
-  return <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} className={className} crop={crop} />;
+  const src = artSrc(ex);
+  if (src) return <img src={src} alt="" loading="lazy" decoding="async" className={`h-full w-full object-cover ${className}`} />;
+  return <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} className={figureClass ?? className} crop={crop} />;
 }
 
 export function Thumb({ ex, size = 40 }: { ex: Exercise | undefined; size?: number }) {
   return (
     <div className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card2" style={{ width: size, height: size }}>
-      <ExerciseArt ex={ex} className={ex?.image ? 'h-full w-full' : 'h-[88%] w-[88%]'} />
+      <ExerciseArt ex={ex} figureClass="h-[88%] w-[88%]" />
+    </div>
+  );
+}
+
+/** Start and finish photos cross-fading, so the movement reads at a glance. Static under reduced motion. */
+export function PhotoLoop({ srcs, alt, className = '' }: { srcs: string[]; alt: string; className?: string }) {
+  return (
+    <div className={`relative overflow-hidden ${className}`}>
+      <img src={srcs[0]} alt={alt} className="absolute inset-0 h-full w-full object-cover" />
+      {srcs[1] && <img src={srcs[1]} alt="" className="photo-loop absolute inset-0 h-full w-full object-cover" />}
     </div>
   );
 }

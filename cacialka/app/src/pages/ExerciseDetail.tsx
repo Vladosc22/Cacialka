@@ -8,7 +8,8 @@ import { exerciseHistory, fmtNum, PR_LABEL } from '../lib/stats';
 import { formatDate } from '../lib/dates';
 import { MUSCLE_LABEL } from '../db/types';
 import { MuscleFigure } from '../components/Body';
-import { Empty, Page, PageHeader, Section, Stat, useConfirm, useToast } from '../components/ui';
+import { Empty, Page, PageHeader, PhotoLoop, Section, Stat, useConfirm, useToast } from '../components/ui';
+import { PHOTO_CREDIT, photosFor } from '../data/photos';
 import { FavButton } from './Library';
 
 const ExerciseChart = lazy(() => import('../components/ExerciseChart'));
@@ -24,6 +25,7 @@ export default function ExerciseDetail() {
   const { w, show } = useUnit();
   const history = useMemo(() => exerciseHistory(id, ix), [id, ix]);
   const [draft, setDraft] = useState('');
+  const photos = photosFor(id);
 
   if (!ex) {
     return (
@@ -34,6 +36,12 @@ export default function ExerciseDetail() {
     );
   }
 
+  const figures = (
+    <div className="flex h-72 items-center justify-center gap-2 px-6 py-4">
+      <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} view="front" crop="full" className="h-full" />
+      <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} view="back" crop="full" className="h-full" />
+    </div>
+  );
   const best = history.reduce(
     (b, p) => ({ w: Math.max(b.w, p.maxWeight), r: Math.max(b.r, p.maxReps), e: Math.max(b.e, p.bestE1rm), v: Math.max(b.v, p.volume) }),
     { w: 0, r: 0, e: 0, v: 0 },
@@ -68,12 +76,9 @@ export default function ExerciseDetail() {
         <div className="overflow-hidden rounded-3xl bg-card">
           {ex.image ? (
             <img src={ex.image} alt={ex.name} className="aspect-[4/3] w-full object-cover" />
-          ) : (
-            <div className="flex h-72 items-center justify-center gap-2 px-6 py-4">
-              <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} view="front" crop="full" className="h-full" />
-              <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} view="back" crop="full" className="h-full" />
-            </div>
-          )}
+          ) : photos.length ? (
+            <PhotoLoop srcs={photos} alt={`${ex.name}, start and finish position`} className="aspect-[4/3] w-full" />
+          ) : figures}
         </div>
 
         <h1 className="mt-5 text-[26px] font-bold leading-tight tracking-[-0.02em]">{ex.name}</h1>
@@ -134,6 +139,26 @@ export default function ExerciseDetail() {
                 </div>
               ))}
             </div>
+          </Section>
+        )}
+
+        {photos.length > 0 && (
+          <Section title="How it's done">
+            <div className="grid grid-cols-2 gap-2">
+              {photos.map((src, i) => (
+                <figure key={src} className="overflow-hidden rounded-2xl bg-card">
+                  <img src={src} alt={`${ex.name}, ${i ? 'finish' : 'start'} position`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <figcaption className="px-3 py-2 text-[13px] text-muted">{i ? 'Finish' : 'Start'}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <p className="mt-2 text-[12px] text-faint">{PHOTO_CREDIT}</p>
+          </Section>
+        )}
+
+        {(ex.image || photos.length > 0) && (
+          <Section title="Muscles worked">
+            <div className="card">{figures}</div>
           </Section>
         )}
 
