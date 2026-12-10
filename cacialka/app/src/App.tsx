@@ -20,6 +20,8 @@ import Journal from './pages/Journal';
 
 // Charts (Recharts) are the heaviest dependency; load them only when Progress opens.
 const Progress = lazy(() => import('./pages/Progress'));
+// Dev-only page; the conditional lets the production build drop it entirely.
+const AnimationGallery = import.meta.env.DEV ? lazy(() => import('./pages/AnimationGallery')) : null;
 
 const NAV = [
   { to: '/', label: 'Home', icon: House },
@@ -54,6 +56,7 @@ export default function App() {
             <Route path="/progress" element={<Progress />} />
             <Route path="/you" element={<You />} />
             <Route path="/journal" element={<Journal />} />
+            {AnimationGallery && <Route path="/dev/animations" element={<AnimationGallery />} />}
             <Route path="*" element={<Home />} />
           </Routes>
         </Suspense>

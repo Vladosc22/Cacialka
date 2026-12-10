@@ -231,7 +231,10 @@ test('lb units convert and exercises reorder by drag', async ({ page }) => {
   const bench = page.getByRole('region', { name: 'Bench Press' });
   // Tapping the exercise opens the quick-look popup with the movement.
   await bench.getByRole('button', { name: 'Show how to do Bench Press' }).click();
-  await expect(page.getByRole('dialog', { name: 'Bench Press' }).getByRole('img', { name: /start and finish position/ })).toBeVisible();
+  const peek = page.getByRole('dialog', { name: 'Bench Press' });
+  await expect(peek.getByRole('img', { name: 'Bench Press: animated demonstration' })).toBeVisible();
+  await peek.getByRole('tab', { name: 'Photos' }).click();
+  await expect(peek.getByRole('img', { name: /start and finish position/ })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await bench.getByLabel('Set 1 weight in lb').fill('100');
   await bench.getByLabel('Set 1 reps').fill('5');

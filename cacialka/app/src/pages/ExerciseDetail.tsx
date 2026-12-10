@@ -8,7 +8,9 @@ import { exerciseHistory, fmtNum, PR_LABEL } from '../lib/stats';
 import { formatDate } from '../lib/dates';
 import { MUSCLE_LABEL } from '../db/types';
 import { MuscleFigure } from '../components/Body';
-import { Empty, Page, PageHeader, PhotoLoop, Section, Stat, useConfirm, useToast } from '../components/ui';
+import { Empty, Page, PageHeader, Section, Stat, useConfirm, useToast } from '../components/ui';
+import { ExerciseVisual } from '../components/ExerciseVisual';
+import { hasAnimation } from '../animation/library';
 import { photoCredit, photosFor } from '../data/photos';
 import { FavButton } from './Library';
 
@@ -73,13 +75,7 @@ export default function ExerciseDetail() {
         }
       />
       <Page>
-        <div className="overflow-hidden rounded-3xl bg-card">
-          {ex.image ? (
-            <img src={ex.image} alt={ex.name} className="aspect-[4/3] w-full object-cover" />
-          ) : photos.length ? (
-            <PhotoLoop srcs={photos} alt={`${ex.name}, start and finish position`} className="aspect-[4/3] w-full" />
-          ) : figures}
-        </div>
+        <ExerciseVisual ex={ex} />
 
         <h1 className="mt-5 text-[26px] font-bold leading-tight tracking-[-0.02em]">{ex.name}</h1>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -160,7 +156,7 @@ export default function ExerciseDetail() {
           </Section>
         )}
 
-        {(ex.image || photos.length > 0) && (
+        {(ex.image || photos.length > 0 || hasAnimation(ex.id)) && (
           <Section title="Muscles worked">
             <div className="card">{figures}</div>
           </Section>

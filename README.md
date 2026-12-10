@@ -26,6 +26,7 @@ routines, a training calendar, automatic personal records, an interactive front/
 | **Progression targets** | Double progression from your rep range: once every set hits the top of the range it suggests the next weight (+2.5 kg barbell/machine, +2 kg dumbbells, +5 lb in lb mode) back at the bottom of the range, otherwise one more rep per set; **Apply** fills the sets in |
 | **Rest timer** | Starts when a set is ticked; −15 / +15 / Skip; per-exercise rest; sound, and an optional notification when the app is in the background |
 | **Exercise library** | 51 built-in exercises (46 with real start/finish photos, 1 with a start/finish drawing); tap any exercise for a quick-look popup with the movement, muscles and steps, two-column cards, muscle-figure filters, search, filters (equipment, type, movement pattern, secondary muscles), sorting, saved exercises, recently performed; create / edit / delete your own, with your own photo |
+| **Exercise animations** | All 51 built-in exercises have an original animated demonstration: a grey figure moving through the rep (start → finish → start) with the main muscle in red and assisting muscles in pink, plus simple equipment. Switch to real photos where available; still diagrams on cards; respects reduced motion |
 | **Routines** | Templates with sets, rep targets, weight, RPE, rest and notes; create, edit, duplicate, delete, reorder; start in one tap; save any workout as a routine |
 | **Preloaded program** | 4-day upper/lower split — Upper 1 (Mon), Lower 1 (Tue), Upper 2 (Thu), Lower 2 (Fri) — scheduled for 8 weeks |
 | **Calendar** | Month and week views: completed, planned, missed and rest days; schedule, move, start or log a workout on any day |
@@ -50,6 +51,7 @@ routines, a training calendar, automatic personal records, an interactive front/
 | Charts | [Recharts](https://recharts.org) (lazy-loaded) | 2.15.4 | Progress and volume charts |
 | Icons | [Lucide](https://lucide.dev) | 0.460.0 | Consistent line icons |
 | Anatomy | Hand-drawn SVG (`src/components/Body.tsx`) | — | Tappable, mirrored muscle regions |
+| Exercise animations | Original procedural SVG rig (`src/animation/`) | — | Keyframes + inverse kinematics; no external assets |
 | Offline / install | Web App Manifest + hand-written service worker | — | PWA: Home Screen app, offline use |
 | Device APIs | Screen Wake Lock, Notifications, Web Audio, Vibration | — | Gym-friendly logging and rest alerts |
 | Unit tests | [Vitest](https://vitest.dev) + `fake-indexeddb` | 2.1.9 / 6.2.9 | Stats, PR detection, muscle activity, streaks, seed, photos |
@@ -66,7 +68,8 @@ cacialka/
 ├── app/                      # the web app
 │   ├── src/
 │   │   ├── pages/            # one file per screen (Home, Logger, Library, Progress, …)
-│   │   ├── components/       # Body (anatomy SVG), ui kit, charts, reorder sheet
+│   │   ├── animation/        # exercise animation rig (kinematics, IK) and one entry per exercise
+│   │   ├── components/       # Body (anatomy SVG), ExerciseAnimation, ExerciseVisual, ui kit, charts
 │   │   ├── lib/              # actions (all writes), stats (PRs, e1RM, muscle activity), rest timer, units
 │   │   ├── db/               # Dexie schema and types
 │   │   └── data/             # seeded exercises, the 4-day program, photo list
@@ -74,6 +77,7 @@ cacialka/
 │   ├── tests/                # Vitest unit tests
 │   └── e2e/                  # Playwright end-to-end tests
 ├── docs/screenshots/         # images in this README
+├── ASSETS_LICENSES.md        # source and licence of every visual asset and library
 ├── BRIEF.md                  # product brief
 └── HANDOFF.md                # design notes and the training program
 ```
@@ -115,7 +119,9 @@ Use **You → Backup (JSON)** regularly — clearing Safari website data erases 
 
 ## Credits
 
+Full list of sources and licences: [`cacialka/ASSETS_LICENSES.md`](cacialka/ASSETS_LICENSES.md).
+The exercise animations, the muscle map and the app icon are original work made for this app.
+
 Exercise photos from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), released into the public domain under the Unlicense.
 Hanging leg raise illustration by a [wger.de](https://wger.de/en/exercise/979/view/) contributor, licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); split into start and finish images (`cacialka/app/public/exercises/hanging-leg-raise/`, same licence).
-The muscle map is original SVG artwork made for this app.

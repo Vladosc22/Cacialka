@@ -3,6 +3,8 @@ import { X } from 'lucide-react';
 import type { Exercise } from '../db/types';
 import { MuscleFigure } from './Body';
 import { photosFor } from '../data/photos';
+import { hasAnimation } from '../animation/library';
+import { ExerciseAnimation } from './ExerciseAnimation';
 
 // ---------- Toasts & confirm dialog ----------
 
@@ -170,6 +172,7 @@ export function ExerciseArt({ ex, className = '', crop, figureClass }: { ex: Exe
   if (!ex) return <div className={className} />;
   const src = artSrc(ex);
   if (src) return <img src={src} alt="" loading="lazy" decoding="async" className={`h-full w-full object-cover ${className}`} />;
+  if (hasAnimation(ex.id)) return <ExerciseAnimation exercise={ex} play={false} className={`h-full w-full ${className}`} />;
   return <MuscleFigure primary={[ex.primary]} secondary={ex.secondary} className={figureClass ?? className} crop={crop} />;
 }
 

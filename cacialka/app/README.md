@@ -61,6 +61,20 @@ a photo you upload always takes priority.
 The owner's 4-day program (Upper 1 / Lower 1 / Upper 2 / Lower 2, Mon/Tue/Thu/Fri) and 49 exercises are seeded on first open.
 No fake workout history is created. Change the app name in `src/config.ts`, `index.html` and `public/manifest.webmanifest`.
 
+## Exercise animations
+
+`src/animation/rig.ts` is a small 2D figure rig (side and front views, angles plus two-bone IK so hands stay on bars and
+feet stay planted). `src/animation/library.ts` holds one entry per exercise id: the view, a start and a finish pose, and
+simple equipment. `ExerciseAnimation` renders it, colouring the exercise's primary (red) and secondary (pink) muscles
+from the exercise data, so muscle mapping never needs to be repeated. `ExerciseVisual` shows, in order of preference,
+the user's own image or GIF, the animation, the public-domain photos, or the muscle map.
+
+To add one: add an entry to `ANIMATIONS` keyed by the exercise id. Run `npm run dev` and open `/#/dev/animations`
+(development only) to see every animation's start and finish side by side; `tests/animation.test.ts` checks that every
+pose stays in frame and every built-in exercise has an animation.
+
+Licences for all visual assets: `../ASSETS_LICENSES.md`.
+
 ## Data
 
 Everything is stored in IndexedDB in the browser on the device. The app asks the browser for persistent storage,
