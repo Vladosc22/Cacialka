@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChevronLeft, ChevronRight, Trash2, Trophy } from 'lucide-react';
-import { deleteBodyweight, saveBodyweight } from '../lib/actions';
+import { deleteBodyweight } from '../lib/actions';
+import { BodyweightInput } from '../components/BodyweightInput';
 import { useData } from '../lib/data';
 import { useUnit } from '../lib/units';
 import {
@@ -11,7 +12,7 @@ import {
 import { addDays, formatDate, fromISODate, startOfWeek, toISODate, todayISO } from '../lib/dates';
 import { MUSCLES, MUSCLE_LABEL, type MuscleId } from '../db/types';
 import { Body, HEAT } from '../components/Body';
-import { Empty, Page, PageHeader, Section, Segmented, Stat, useConfirm, useToast } from '../components/ui';
+import { Empty, Page, PageHeader, Section, Segmented, Stat, useConfirm } from '../components/ui';
 
 type Tab = 'overview' | 'muscles' | 'exercises' | 'records';
 
@@ -117,23 +118,14 @@ function Overview() {
 
 function Bodyweight() {
   const { bodyweight } = useData();
-  const { u, w, show, toKg } = useUnit();
-  const toast = useToast();
+  const { u, w, show } = useUnit();
   const confirm = useConfirm();
-  const [val, setVal] = useState('');
   const last = bodyweight[bodyweight.length - 1];
   const monthAgo = toISODate(addDays(new Date(), -30));
   const base = bodyweight.find((b) => b.date >= monthAgo);
   const change = last && base && base.id !== last.id ? last.kg - base.kg : null;
   const data = bodyweight.slice(-90).map((b) => ({ date: b.date, v: show(b.kg) }));
 
-  const save = async () => {
-    const n = Number(val.replace(',', '.'));
-    if (!Number.isFinite(n) || n < 20 || n > (u === 'lb' ? 900 : 400)) { toast(`Enter your weight in ${u}, e.g. ${u === 'lb' ? '172' : '78.5'}`, 'bad'); return; }
-    setVal(''); // clear first so anything typed while saving isn't wiped
-    await saveBodyweight(todayISO(), toKg(n));
-    toast('Bodyweight logged', 'good');
-  };
 
   return (
     <Section title="Bodyweight">
@@ -142,10 +134,7 @@ function Bodyweight() {
           <Stat label="Latest" value={last ? w(last.kg) : '—'} sub={last ? formatDate(last.date) : 'No entries yet'} />
           <Stat label="Last 30 days" value={change == null ? '—' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${w(Math.abs(change))}`} sub={change == null ? 'Needs two entries' : undefined} />
         </div>
-        <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <input className="input" inputMode="decimal" placeholder={`Today's weight (${u})`} value={val} onChange={(e) => setVal(e.target.value)} aria-label={`Today's bodyweight in ${u}`} />
-          <button className="btn-primary shrink-0 px-5" disabled={!val.trim()}>Log</button>
-        </form>
+        <BodyweightInput className="mt-4" />
         {data.length >= 2 ? (
           <div className="mt-4 h-44" aria-label="Bodyweight over time">
             <ResponsiveContainer>

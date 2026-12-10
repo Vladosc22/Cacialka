@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, Copy, EllipsisVertical, Flame, Plus, Save, Timer, Trash2, TrendingUp } from 'lucide-react';
 import { useData } from '../lib/data';
-import { useUnit } from '../lib/units';
+import { useSuggest, useUnit } from '../lib/units';
 import {
   addExerciseToSession, addSet, deleteSession, deleteSet, duplicateSet, finishWorkout, moveSessionExercise,
   removeSessionExercise, reorderSessionExercises, saveSessionAsRoutine, startWorkout, toggleSet, updateSession, updateSessionExercise, updateSet,
 } from '../lib/actions';
-import { INCREMENT_KG, parseRange, previousPerformance, suggestNext } from '../lib/stats';
+import { previousPerformance } from '../lib/stats';
 import { formatClock, formatDate, formatDuration, REST_OPTIONS, restLabel } from '../lib/dates';
 import { rest, useNow, useRest } from '../lib/rest';
 import type { SessionExercise, SetEntry } from '../db/types';
@@ -197,11 +197,8 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
   const sets = ix.setsBySe.get(se.id) ?? [];
   const prev = previousPerformance(se.exerciseId, ix, se.sessionId);
   const notes = useField(se.notes, (v) => void updateSessionExercise(se.id, { notes: v }));
-  const { u, w, toKg } = useUnit();
-  const { routineExercises } = useData();
-  // Rep range from this workout, else from any routine that has the exercise.
-  const range = parseRange(se.targetReps || routineExercises.find((r) => r.exerciseId === se.exerciseId)?.reps || '');
-  const sug = suggestNext(prev, range, u === 'lb' ? toKg(5) : INCREMENT_KG[ex?.equipment ?? 'other'] ?? 2.5);
+  const { u, w } = useUnit();
+  const { range, sug } = useSuggest()(se.exerciseId, se.targetReps, se.sessionId);
   const work = sets.filter((s) => !s.warmup);
   const applyTargets = () => {
     if (!sug) return;

@@ -20,6 +20,10 @@ test('every core flow works and persists', async ({ page }) => {
   await page.getByLabel('Name').fill('Test Smith Squat');
   await page.getByLabel('Primary muscle').selectOption('quads');
   await page.getByRole('button', { name: 'Glutes' }).click();
+  // An uploaded GIF is stored unchanged so it stays animated (2-frame test GIF).
+  const gif = Buffer.from('R0lGODlhAgACAPAAAP8AAP///yH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgACAAACAoRRACH5BAAKAAAALAAAAAACAAIAgAAA/wAAAAIChFEAOw==', 'base64');
+  await page.locator('input[type=file]').setInputFiles({ name: 'move.gif', mimeType: 'image/gif', buffer: gif });
+  await expect(page.getByRole('button', { name: 'Choose image' }).locator('img')).toHaveAttribute('src', `data:image/gif;base64,${gif.toString('base64')}`);
   await page.getByRole('button', { name: 'Create exercise' }).click();
   await expect(page.getByRole('heading', { name: 'Test Smith Squat' })).toBeVisible();
   await page.getByRole('link', { name: 'Edit exercise' }).click();
@@ -263,6 +267,9 @@ test('lb units convert and exercises reorder by drag', async ({ page }) => {
 test('progression targets and bodyweight log', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // Fresh week: every program muscle is still to train.
+  await page.goto('/');
+  await expect(page.getByLabel('Muscles still to train this week')).toContainText('Chest');
   await page.goto('/#/workouts');
 
   // Hit the top of Bench Press's 5-7 range on all 4 sets.
@@ -301,5 +308,9 @@ test('progression targets and bodyweight log', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Delete entry for/ })).toHaveCount(1);
   await page.reload();
   await expect(page.getByText('79.5 kg').first()).toBeVisible();
+  // Home shows today's entry instead of the input; Upper 1 trained chest, so it's no longer listed.
+  await page.goto('/');
+  await expect(page.getByText('Logged today')).toBeVisible();
+  await expect(page.getByLabel('Muscles still to train this week')).not.toContainText('Chest');
   expect(errors).toEqual([]);
 });

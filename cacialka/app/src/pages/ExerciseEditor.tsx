@@ -71,7 +71,13 @@ export default function ExerciseEditor() {
 
   const onFile = async (file?: File) => {
     if (!file) return;
-    try { set('image', await resizeImage(file)); } catch (e) { toast((e as Error).message, 'bad'); }
+    try {
+      // GIFs are kept as-is so they stay animated (resizing through a canvas would freeze them).
+      if (file.type === 'image/gif') {
+        if (file.size > 6 * 1024 * 1024) { toast('That GIF is over 6 MB. Pick a smaller one.', 'bad'); return; }
+        set('image', await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Could not read that GIF.')); r.readAsDataURL(file); }));
+      } else set('image', await resizeImage(file));
+    } catch (e) { toast((e as Error).message, 'bad'); }
   };
 
   return (
@@ -88,7 +94,7 @@ export default function ExerciseEditor() {
             <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/70 p-1.5"><ImagePlus size={16} /></span>
           </button>
           <div className="text-[14px] leading-snug text-muted">
-            Optional photo or illustration. Without one, a muscle map is drawn from the muscles you pick.
+            Optional photo, illustration or animated GIF (stays on this device). Without one, a muscle map is drawn from the muscles you pick.
             {f.image && <button className="mt-2 block font-medium text-bad" onClick={() => set('image', undefined)}>Remove image</button>}
           </div>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />

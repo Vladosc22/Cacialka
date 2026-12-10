@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, Moon, Play, Trophy } from 'lucide-react';
+import { ChevronRight, Moon, Play, TrendingUp, Trophy } from 'lucide-react';
+import { BodyweightInput } from '../components/BodyweightInput';
+import { MUSCLE_LABEL, type MuscleId } from '../db/types';
 import { useData } from '../lib/data';
-import { useUnit } from '../lib/units';
+import { useSuggest, useUnit } from '../lib/units';
 import { fmtNum, intensityLevel, muscleActivity, PR_LABEL, sessionStats, weekStreaks, weekSummary, totals } from '../lib/stats';
 import { addDays, formatDate, formatDurationWords, startOfWeek, toISODate, todayISO } from '../lib/dates';
 import { Body, HEAT } from '../components/Body';
@@ -11,7 +13,7 @@ import { APP_NAME } from '../config';
 import { useStartRoutine } from './Workouts';
 
 export default function Home() {
-  const { ix, prs, calendar, routines, routineExercises, active, settings } = useData();
+  const { ix, prs, calendar, routines, routineExercises, active, settings, bodyweight } = useData();
   const nav = useNavigate();
   const start = useStartRoutine();
   const today = todayISO();
@@ -34,6 +36,11 @@ export default function Home() {
   const planRoutine = routine(todaysPlan[0]?.routineId ?? null);
   const planItems = planRoutine ? routineExercises.filter((x) => x.routineId === planRoutine.id).sort((a, b) => a.order - b.order) : [];
   const recentPrs = [...prs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  const suggest = useSuggest();
+  // Muscles your routines target as a primary muscle; used for "still to train this week".
+  const programMuscles = [...new Set(routineExercises.map((r) => ix.exById.get(r.exerciseId)?.primary).filter((m): m is MuscleId => !!m))];
+  const lastWeight = bodyweight[bodyweight.length - 1];
+  const todayWeight = lastWeight?.date === today ? lastWeight : undefined;
 
   const weekDays = Array.from({ length: 7 }, (_, i) => toISODate(addDays(weekStart, i)));
   const doneDates = new Set(ix.completed.map((s) => s.date));
@@ -68,9 +75,22 @@ export default function Home() {
             <div className="p-5">
               <div className="text-[13px] text-muted">Today's workout</div>
               <h2 className="mt-1 text-[24px] font-bold tracking-[-0.02em]">{planRoutine.name}</h2>
-              <p className="mt-1 line-clamp-2 text-[14px] leading-snug text-muted">
-                {planItems.map((it) => ix.exById.get(it.exerciseId)?.name).filter(Boolean).join(' · ')}
-              </p>
+              <ul className="mt-3 divide-y divide-line/50" aria-label="Today's targets">
+                {planItems.map((it) => {
+                  const { sug } = suggest(it.exerciseId, it.reps);
+                  const top = sug?.sets[0];
+                  return (
+                    <li key={it.id} className="flex items-center justify-between gap-3 py-2 text-[14px]">
+                      <span className="min-w-0 truncate">{ix.exById.get(it.exerciseId)?.name ?? 'Deleted exercise'}</span>
+                      {!sug || !top ? <span className="shrink-0 tabular-nums text-faint">{it.sets} × {it.reps}</span>
+                        : sug.kind === 'increase' ? <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums text-good"><TrendingUp size={14} /> {w(top.weight ?? 0)} × {top.reps}</span>
+                        : sug.kind === 'reps' ? <span className="shrink-0 tabular-nums text-muted">{top.weight ? `${fmtNum(show(top.weight))} ${u} · ` : ''}{sug.sets.map((x) => x.reps).join('/')}</span>
+                        : <span className="shrink-0 text-warn">add load</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-1 text-[12px] text-faint">Targets from your last session: green = go up in weight.</p>
               <button className="btn-primary mt-4 h-12 w-full text-[16px]" onClick={() => void start(planRoutine.id)}>
                 <Play size={17} fill="currentColor" /> Start workout
               </button>
@@ -87,6 +107,22 @@ export default function Home() {
             </div>
           )}
         </section>
+
+        <Section title="Bodyweight" right={<Link to="/progress" className="-mr-1 flex min-h-11 items-center px-1 text-[14px] text-accent">Trend <ChevronRight size={16} /></Link>}>
+          <div className="card p-4">
+            {todayWeight ? (
+              <div className="flex items-baseline justify-between">
+                <span className="text-[15px] text-muted">Logged today</span>
+                <span className="text-[20px] font-semibold tabular-nums">{w(todayWeight.kg)}</span>
+              </div>
+            ) : (
+              <>
+                <BodyweightInput />
+                {lastWeight && <p className="mt-2 text-[13px] text-faint">Last: {w(lastWeight.kg)} on {formatDate(lastWeight.date)}</p>}
+              </>
+            )}
+          </div>
+        </Section>
 
         {/* This week */}
         <Section title="This week" right={<Link to="/progress" className="-mr-1 flex min-h-11 items-center px-1 text-[14px] text-accent">Report <ChevronRight size={16} /></Link>}>
@@ -115,6 +151,19 @@ export default function Home() {
               <Body key={v} view={v} className="h-44" base="#2a2a30" stroke="#18181c" fill={(m) => HEAT[intensityLevel(activity[m].sets, 7)]} />
             ))}
           </Link>
+          {(() => {
+            const todo = programMuscles.filter((m) => activity[m].sets === 0);
+            return (
+              <div className="mt-3" aria-label="Muscles still to train this week">
+                {todo.length ? (
+                  <>
+                    <div className="mb-1.5 text-[13px] text-muted">Still to train this week</div>
+                    <div className="flex flex-wrap gap-1.5">{todo.map((m) => <span key={m} className="chip h-7 text-[13px]">{MUSCLE_LABEL[m]}</span>)}</div>
+                  </>
+                ) : <p className="text-[13px] text-good">Every muscle in your program has been trained this week.</p>}
+              </div>
+            );
+          })()}
           <p className="mt-2 text-center text-[12px] text-faint">Estimated from the exercises you logged, not measured activation.</p>
         </Section>
 
