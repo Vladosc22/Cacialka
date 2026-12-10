@@ -51,7 +51,7 @@ export function SessionView({ id, summary }: { id: string; summary: boolean }) {
   const sec = [...secondary].filter((m) => !primary.has(m));
 
   const remove = async () => {
-    if (!(await confirm({ title: 'Delete this workout?', body: 'Its sets and any records set in it will be removed from your history.', confirm: 'Delete', danger: true }))) return;
+    if (!(await confirm({ title: 'Are you sure you want to delete this workout?', body: 'Its sets and any records set in it will be removed from your history.', confirm: 'Delete', danger: true }))) return;
     await deleteSession(s.id);
     toast('Workout deleted');
     nav('/workouts?tab=history', { replace: true });

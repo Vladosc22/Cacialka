@@ -9,7 +9,7 @@ const PROGRAM: { id: string; name: string; description: string; items: [string, 
     id: 'upper-1', name: 'Upper 1 · Heavy', description: 'Heavy upper day: bench, rows, press.',
     items: [
       ['bench-press', 4, '5-7', 150], ['barbell-row', 4, '6-8', 150], ['overhead-press', 3, '6-8', 120],
-      ['pull-up', 3, '8-10', 120], ['barbell-curl', 3, '8-10', 90], ['triceps-pushdown', 3, '10-12', 90],
+      ['lat-pulldown', 3, '8-10', 120], ['barbell-curl', 3, '8-10', 90], ['triceps-pushdown', 3, '10-12', 90],
     ],
   },
   {
@@ -22,15 +22,15 @@ const PROGRAM: { id: string; name: string; description: string; items: [string, 
   {
     id: 'upper-2', name: 'Upper 2 · Volume + Arms', description: 'Volume upper day with extra arm work.',
     items: [
-      ['incline-db-press', 3, '8-10', 120], ['chest-supported-row', 3, '10-12', 120], ['lat-pulldown', 3, '10-12', 90],
-      ['cable-fly', 2, '12-15', 90], ['lateral-raise-machine', 4, '12-15', 60], ['face-pull', 2, '15', 60],
+      ['incline-db-press', 3, '8-10', 120], ['chest-supported-row', 3, '10-12', 120], ['lat-pulldown-close', 3, '10-12', 90],
+      ['pec-deck', 2, '12-15', 90], ['lateral-raise-machine', 4, '12-15', 60], ['seated-face-pull', 2, '15', 60],
       ['incline-db-curl', 3, '10-12', 75], ['skull-crusher', 3, '8-12', 75],
     ],
   },
   {
-    id: 'lower-2', name: 'Lower 2 · Volume', description: 'Volume lower day: leg press, hip thrust.',
+    id: 'lower-2', name: 'Lower 2 · Volume', description: 'Volume lower day: leg press, hip abduction.',
     items: [
-      ['leg-press', 4, '10-12', 120], ['hip-thrust', 3, '8-10', 120], ['seated-leg-curl', 3, '10-12', 90],
+      ['leg-press', 4, '10-12', 120], ['abductor-machine', 3, '12-15', 90], ['seated-leg-curl', 3, '10-12', 90],
       ['leg-extension', 3, '12-15', 90], ['seated-calf-raise', 3, '12-15', 60], ['reverse-crunch', 3, '12-15', 60],
     ],
   },

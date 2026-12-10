@@ -3,7 +3,7 @@ import type {
   BodyweightEntry, CalendarEvent, Exercise, Favorite, Note, PersonalRecord, Routine, RoutineExercise,
   Session, SessionExercise, SetEntry, Setting,
 } from './types';
-import { seedDatabase } from '../data/seed';
+import { seedDatabase, seedExercises } from '../data/seed';
 import { DB_NAME } from '../config';
 
 export class ForgeDB extends Dexie {
@@ -37,6 +37,28 @@ export class ForgeDB extends Dexie {
     });
     // v2: bodyweight log. Existing tables are kept as they are.
     this.version(2).stores({ bodyweight: 'id, date' });
+    // v3: program update. Swaps exercises inside the preloaded routines only (by routine id), adds the new
+    // exercises, and renames two built-ins unless the user already renamed them. History is untouched.
+    this.version(3).stores({}).upgrade(async (tx) => {
+      const fresh = new Map(seedExercises().map((e) => [e.id, e]));
+      const exercises = tx.table('exercises');
+      for (const id of ['lat-pulldown-close', 'seated-face-pull']) if (!(await exercises.get(id))) await exercises.add(fresh.get(id));
+      for (const [id, oldName] of [['lat-pulldown', 'Lat Pulldown'], ['pec-deck', 'Pec Deck']]) {
+        const e = await exercises.get(id);
+        if (e?.name === oldName) await exercises.update(id, { name: fresh.get(id)!.name, description: fresh.get(id)!.description, instructions: fresh.get(id)!.instructions });
+      }
+      const swaps: [string, string, string, object?][] = [
+        ['upper-2', 'lat-pulldown', 'lat-pulldown-close'], // before upper-1 gets lat-pulldown
+        ['upper-1', 'pull-up', 'lat-pulldown'],
+        ['upper-2', 'cable-fly', 'pec-deck'],
+        ['upper-2', 'face-pull', 'seated-face-pull'],
+        ['lower-2', 'hip-thrust', 'abductor-machine', { reps: '12-15', rest: 90 }],
+      ];
+      const items = tx.table('routineExercises');
+      for (const [routineId, from, to, patch] of swaps) {
+        await items.where('routineId').equals(routineId).filter((r) => r.exerciseId === from).modify({ exerciseId: to, ...patch });
+      }
+    });
     this.on('populate', (tx) => {
       // Runs once, when the database is first created.
       void seedDatabase(tx as never);

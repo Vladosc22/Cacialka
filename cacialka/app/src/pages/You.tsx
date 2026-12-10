@@ -28,7 +28,7 @@ export default function You() {
     if (!file) return;
     try {
       const json = JSON.parse(await file.text()) as unknown;
-      if (!(await confirm({ title: 'Replace all data?', body: 'Everything on this device is replaced by the backup. Export a backup first if unsure.', confirm: 'Import', danger: true }))) return;
+      if (!(await confirm({ title: 'Are you sure you want to replace all your data?', body: 'Everything on this device is replaced by the backup. Export a backup first if unsure.', confirm: 'Import', danger: true }))) return;
       await importBackup(json);
       toast('Backup imported', 'good');
     } catch (e) {
@@ -88,7 +88,7 @@ export default function You() {
           <div className="grid grid-cols-2 gap-2">
             <button className="btn-secondary" onClick={async () => { await applyWeeklyPlan(8); toast('Plan scheduled for the next 8 weeks', 'good'); }}>Schedule 8 weeks</button>
             <button className="btn-secondary" onClick={async () => {
-              if (await confirm({ title: 'Clear future schedule?', body: `Removes planned workouts and rest days from ${todayISO()} on. History is not touched.`, confirm: 'Clear', danger: true })) {
+              if (await confirm({ title: 'Are you sure you want to clear the future schedule?', body: `Removes planned workouts and rest days from ${todayISO()} on. History is not touched.`, confirm: 'Clear', danger: true })) {
                 await clearFutureSchedule();
                 toast('Future schedule cleared');
               }
@@ -109,7 +109,7 @@ export default function You() {
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onImport(e.target.files?.[0])} />
           <p className="mt-3 text-[13px] text-faint">{ix.completed.length} workouts · {exercises.length} exercises · {routines.length} routines</p>
           <button className="btn-danger mt-4 w-full" onClick={async () => {
-            if (!(await confirm({ title: 'Erase all data?', body: 'Deletes every workout, note, record and custom exercise, then restores the starting library and your program. This cannot be undone.', confirm: 'Erase everything', danger: true }))) return;
+            if (!(await confirm({ title: 'Are you sure you want to erase all data?', body: 'Deletes every workout, note, record and custom exercise, then restores the starting library and your program. This cannot be undone.', confirm: 'Erase everything', danger: true }))) return;
             await resetAllData();
             location.reload();
           }}><RotateCcw size={17} /> Erase all data</button>

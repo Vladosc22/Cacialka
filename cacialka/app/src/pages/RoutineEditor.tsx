@@ -5,10 +5,11 @@ import { useData } from '../lib/data';
 import { useUnit } from '../lib/units';
 import { deleteRoutine, saveRoutine, uid } from '../lib/actions';
 import { REST_OPTIONS, restLabel } from '../lib/dates';
-import type { Routine, RoutineExercise } from '../db/types';
+import type { Exercise, Routine, RoutineExercise } from '../db/types';
 import { Empty, Page, PageHeader, Thumb, useConfirm, useToast } from '../components/ui';
 import { ExercisePicker } from './Library';
 import { ReorderSheet } from '../components/ReorderSheet';
+import { ExercisePeek } from '../components/ExercisePeek';
 
 const numOrNull = (v: string, max: number) => {
   const n = Number(v.replace(',', '.'));
@@ -29,6 +30,7 @@ export default function RoutineEditor() {
   );
   const [picker, setPicker] = useState(false);
   const [reorder, setReorder] = useState(false);
+  const [peek, setPeek] = useState<Exercise | null>(null);
 
   const patch = (i: number, p: Partial<RoutineExercise>) => setItems((list) => list.map((x, k) => (k === i ? { ...x, ...p } : x)));
   const move = (i: number, d: -1 | 1) => setItems((list) => {
@@ -73,11 +75,15 @@ export default function RoutineEditor() {
             return (
               <div key={it.id} className="card p-3">
                 <div className="flex items-center gap-2">
-                  <Thumb ex={ex} size={40} />
-                  <div className="min-w-0 flex-1 truncate text-[16px] font-semibold">{ex?.name ?? 'Deleted exercise'}</div>
+                  <button className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setPeek(ex ?? null)} aria-label={`Show how to do ${ex?.name ?? 'this exercise'}`}>
+                    <Thumb ex={ex} size={40} />
+                    <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{ex?.name ?? 'Deleted exercise'}</span>
+                  </button>
                   <button className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp size={18} /></button>
                   <button className="icon-btn" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown size={18} /></button>
-                  <button className="icon-btn text-bad" onClick={() => setItems(items.filter((_, k) => k !== i))} aria-label="Remove exercise"><X size={18} /></button>
+                  <button className="icon-btn text-bad" aria-label="Remove exercise" onClick={async () => {
+                    if (await confirm({ title: `Are you sure you want to remove ${ex?.name ?? 'this exercise'} from the routine?`, body: 'It is removed when you save the routine.', confirm: 'Remove', danger: true })) setItems((list) => list.filter((x) => x.id !== it.id));
+                  }}><X size={18} /></button>
                 </div>
                 <div className="mt-3 grid grid-cols-5 gap-2">
                   <Field label="Sets"><input className="input px-2 text-center" inputMode="numeric" value={it.sets} onChange={(e) => patch(i, { sets: Number(e.target.value.replace(/\D/g, '')) || 0 })} aria-label="Sets" /></Field>
@@ -99,13 +105,14 @@ export default function RoutineEditor() {
         <button className="btn-primary mt-6 w-full" onClick={() => void save()}>{existing ? 'Save routine' : 'Create routine'}</button>
         {existing && (
           <button className="btn-danger mt-3 w-full" onClick={async () => {
-            if (!(await confirm({ title: `Delete ${existing.name}?`, body: 'Past workouts stay in your history.', confirm: 'Delete', danger: true }))) return;
+            if (!(await confirm({ title: `Are you sure you want to delete ${existing.name}?`, body: 'Past workouts stay in your history.', confirm: 'Delete', danger: true }))) return;
             await deleteRoutine(existing.id);
             toast('Routine deleted');
             nav('/workouts', { replace: true });
           }}><Trash2 size={17} /> Delete routine</button>
         )}
       </Page>
+      <ExercisePeek ex={peek} onClose={() => setPeek(null)} />
       <ReorderSheet open={reorder} onClose={() => setReorder(false)}
         items={items.map((it) => ({ id: it.id, label: ix.exById.get(it.exerciseId)?.name ?? 'Deleted exercise' }))}
         onDone={(ids) => { setItems(ids.map((id) => items.find((x) => x.id === id)!)); setReorder(false); }} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, Copy, EllipsisVertical, Flame, Plus, Save, Timer, Trash2, TrendingUp } from 'lucide-react';
 import { useData } from '../lib/data';
 import { useUnit } from '../lib/units';
@@ -14,6 +14,7 @@ import type { SessionExercise, SetEntry } from '../db/types';
 import { Empty, Sheet, SheetAction, Thumb, useConfirm, useToast } from '../components/ui';
 import { ExercisePicker } from './Library';
 import { ReorderSheet } from '../components/ReorderSheet';
+import { ExercisePeek } from '../components/ExercisePeek';
 
 
 /** Text field that writes to the database on every change but never fights the cursor while focused. */
@@ -89,7 +90,7 @@ export default function Logger() {
 
   const finish = async () => {
     if (!doneCount) {
-      if (await confirm({ title: 'Nothing logged yet', body: 'Tick at least one set to save this workout, or discard it.', confirm: 'Discard workout', danger: true })) await discard(true);
+      if (await confirm({ title: 'Nothing logged yet. Are you sure you want to discard this workout?', body: 'Tick at least one set to save it instead.', confirm: 'Discard workout', danger: true })) await discard(true);
       return;
     }
     const open = allSets.filter((s) => !s.completed && (s.reps != null || s.weight != null)).length;
@@ -106,7 +107,7 @@ export default function Logger() {
   };
 
   const discard = async (skipConfirm = false) => {
-    if (!skipConfirm && !(await confirm({ title: 'Discard workout?', body: 'Everything logged in this workout will be deleted.', confirm: 'Discard', danger: true }))) return;
+    if (!skipConfirm && !(await confirm({ title: 'Are you sure you want to discard this workout?', body: 'Everything logged in this workout will be deleted.', confirm: 'Discard', danger: true }))) return;
     await deleteSession(active.id);
     rest.skip();
     toast('Workout discarded');
@@ -191,6 +192,7 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
   const toast = useToast();
   const [menu, setMenu] = useState(false);
   const [restSheet, setRestSheet] = useState(false);
+  const [peek, setPeek] = useState(false);
   const ex = ix.exById.get(se.exerciseId);
   const sets = ix.setsBySe.get(se.id) ?? [];
   const prev = previousPerformance(se.exerciseId, ix, se.sessionId);
@@ -217,10 +219,10 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
   return (
     <section className="mt-6 px-4" aria-label={ex?.name}>
       <div className="flex items-center gap-3">
-        <Link to={`/library/${se.exerciseId}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+        <button onClick={() => setPeek(true)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Show how to do ${ex?.name ?? 'this exercise'}`}>
           <Thumb ex={ex} size={42} />
           <span className="truncate text-[17px] font-semibold text-accent">{ex?.name ?? 'Deleted exercise'}</span>
-        </Link>
+        </button>
         <Ring pct={pct} />
         <button className="icon-btn -mr-2" onClick={() => setMenu(true)} aria-label={`Options for ${ex?.name}`}><EllipsisVertical size={20} /></button>
       </div>
@@ -263,11 +265,12 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
         <SheetAction icon={<Timer size={20} />} onClick={() => { setMenu(false); setRestSheet(true); }}>Rest timer</SheetAction>
         <SheetAction danger icon={<Trash2 size={20} />} onClick={async () => {
           setMenu(false);
-          if (done && !(await confirm({ title: `Remove ${ex?.name}?`, body: `${done} completed set${done > 1 ? 's' : ''} will be deleted.`, confirm: 'Remove', danger: true }))) return;
+          if (!(await confirm({ title: `Are you sure you want to remove ${ex?.name ?? 'this exercise'}?`, body: done ? `${done} completed set${done > 1 ? 's' : ''} will be deleted.` : undefined, confirm: 'Remove', danger: true }))) return;
           await removeSessionExercise(se.id);
           toast('Exercise removed');
         }}>Remove exercise</SheetAction>
       </Sheet>
+      <ExercisePeek ex={peek ? ex ?? null : null} onClose={() => setPeek(false)} />
       <Sheet open={restSheet} onClose={() => setRestSheet(false)} title={`Rest after each set`}>
         <RestGrid value={se.rest} onPick={(s) => { void updateSessionExercise(se.id, { rest: s }); setRestSheet(false); }} />
       </Sheet>
@@ -277,6 +280,7 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
 
 function SetRow({ s, label, prev, rest: restSec, autoRest }: { s: SetEntry; label: string; prev?: SetEntry; rest: number; autoRest: boolean }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const { u, show, toKg } = useUnit();
   const [menu, setMenu] = useState(false);
   const commit = (key: 'weight' | 'reps' | 'rpe', max: number, int: boolean, min = 0) => (v: string) => {
@@ -323,7 +327,10 @@ function SetRow({ s, label, prev, rest: restSec, autoRest }: { s: SetEntry; labe
       <Sheet open={menu} onClose={() => setMenu(false)} title={`Set ${label}`}>
         <SheetAction icon={<Flame size={20} />} onClick={() => { void updateSet(s.id, { warmup: !s.warmup }); setMenu(false); }}>{s.warmup ? 'Mark as working set' : 'Mark as warm-up'}</SheetAction>
         <SheetAction icon={<Copy size={20} />} onClick={() => { void duplicateSet(s.id); setMenu(false); }}>Duplicate set</SheetAction>
-        <SheetAction danger icon={<Trash2 size={20} />} onClick={() => { void deleteSet(s.id); setMenu(false); }}>Delete set</SheetAction>
+        <SheetAction danger icon={<Trash2 size={20} />} onClick={async () => {
+          setMenu(false);
+          if (await confirm({ title: `Are you sure you want to delete set ${label}?`, confirm: 'Delete', danger: true })) void deleteSet(s.id);
+        }}>Delete set</SheetAction>
       </Sheet>
     </div>
   );

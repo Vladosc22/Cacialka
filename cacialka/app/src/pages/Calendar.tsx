@@ -7,7 +7,7 @@ import { deleteEvent, markRestDay, moveEvent, scheduleRoutine } from '../lib/act
 import { sessionStats } from '../lib/stats';
 import { addDays, formatDate, formatDurationWords, startOfWeek, toISODate, todayISO } from '../lib/dates';
 import { MUSCLE_LABEL, type CalendarEvent, type Session } from '../db/types';
-import { Segmented, Sheet, useToast } from '../components/ui';
+import { Segmented, Sheet, useConfirm, useToast } from '../components/ui';
 import { useStartRoutine } from './Workouts';
 
 type DayStatus = 'done' | 'scheduled' | 'missed' | 'rest' | null;
@@ -133,6 +133,7 @@ function Dot({ status }: { status: DayStatus }) {
 function DayPanel({ date, events, sessions, routineName }: { date: string; events: CalendarEvent[]; sessions: Session[]; routineName: (id: string | null) => string }) {
   const { routines, ix } = useData();
   const toast = useToast();
+  const confirm = useConfirm();
   const start = useStartRoutine();
   const { w } = useUnit();
   const [moving, setMoving] = useState<CalendarEvent | null>(null);
@@ -167,7 +168,11 @@ function DayPanel({ date, events, sessions, routineName }: { date: string; event
               <div className="truncate text-[16px] font-semibold">{routineName(e.routineId)}</div>
               <div className="text-[13px] text-muted">{sessions.length ? 'Planned · done' : date < today ? 'Planned · missed' : 'Planned'}</div>
             </div>
-            <button className="icon-btn text-faint" aria-label="Remove from calendar" onClick={() => { void deleteEvent(e.id); toast('Removed from calendar'); }}><Trash2 size={18} /></button>
+            <button className="icon-btn text-faint" aria-label="Remove from calendar" onClick={async () => {
+              if (!(await confirm({ title: `Are you sure you want to remove ${routineName(e.routineId)} from ${formatDate(date)}?`, confirm: 'Remove', danger: true }))) return;
+              await deleteEvent(e.id);
+              toast('Removed from calendar');
+            }}><Trash2 size={18} /></button>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button className="btn-primary btn-sm" disabled={date > today || !e.routineId} onClick={() => void start(e.routineId, date)}><Play size={14} fill="currentColor" /> {date < today ? 'Log it' : 'Start'}</button>

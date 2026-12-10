@@ -25,7 +25,7 @@ routines, a training calendar, automatic personal records, an interactive front/
 | **Workout logger** | Set · Previous · kg · Reps · RPE · ✓ table; completed sets turn green; one tap repeats last time's numbers; warm-up sets; add / duplicate / delete sets; add, remove and drag-reorder exercises; notes per exercise and per workout; screen stays awake |
 | **Progression targets** | Double progression from your rep range: once every set hits the top of the range it suggests the next weight (+2.5 kg barbell/machine, +2 kg dumbbells, +5 lb in lb mode) back at the bottom of the range, otherwise one more rep per set; **Apply** fills the sets in |
 | **Rest timer** | Starts when a set is ticked; −15 / +15 / Skip; per-exercise rest; sound, and an optional notification when the app is in the background |
-| **Exercise library** | 49 built-in exercises (46 with real start/finish photos, 1 with a start/finish drawing), two-column cards, muscle-figure filters, search, filters (equipment, type, movement pattern, secondary muscles), sorting, saved exercises, recently performed; create / edit / delete your own, with your own photo |
+| **Exercise library** | 51 built-in exercises (46 with real start/finish photos, 1 with a start/finish drawing); tap any exercise for a quick-look popup with the movement, muscles and steps, two-column cards, muscle-figure filters, search, filters (equipment, type, movement pattern, secondary muscles), sorting, saved exercises, recently performed; create / edit / delete your own, with your own photo |
 | **Routines** | Templates with sets, rep targets, weight, RPE, rest and notes; create, edit, duplicate, delete, reorder; start in one tap; save any workout as a routine |
 | **Preloaded program** | 4-day upper/lower split — Upper 1 (Mon), Lower 1 (Tue), Upper 2 (Thu), Lower 2 (Fri) — scheduled for 8 weeks |
 | **Calendar** | Month and week views: completed, planned, missed and rest days; schedule, move, start or log a workout on any day |
@@ -34,6 +34,7 @@ routines, a training calendar, automatic personal records, an interactive front/
 | **Progress** | All-time totals, week streaks, weekly report vs the week before, 8-week volume chart, per-exercise charts (e1RM, weight, reps, volume) |
 | **Bodyweight** | Log once a day, 30-day change and a trend chart |
 | **Journal** | General, workout and exercise notes in one searchable, timestamped list |
+| **Safety** | Every delete / remove / discard asks "Are you sure…?" with green Yes and red No; icon buttons show what they do on hover |
 | **Your data** | kg / lb display, JSON backup + import, CSV export of every set, erase all |
 
 ## Stack

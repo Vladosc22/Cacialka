@@ -91,7 +91,7 @@ export default function Journal() {
           {edit?.note && (
             <button className="btn-danger" aria-label="Delete note" onClick={async () => {
               const n = edit.note!;
-              if (!(await confirm({ title: 'Delete note?', confirm: 'Delete', danger: true }))) return;
+              if (!(await confirm({ title: 'Are you sure you want to delete this note?', confirm: 'Delete', danger: true }))) return;
               await deleteNote(n.id);
               setEdit(null);
             }}><Trash2 size={18} /></button>

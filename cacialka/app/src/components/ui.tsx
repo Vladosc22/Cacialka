@@ -43,8 +43,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
               <h2 id="dlg-title" className="text-[17px] font-semibold">{dlg.title}</h2>
               {dlg.body && <p className="mt-2 text-[15px] leading-snug text-muted">{dlg.body}</p>}
               <div className="mt-5 grid grid-cols-2 gap-2">
-                <button className="btn bg-white/10" onClick={() => close(false)}>Cancel</button>
-                <button autoFocus className={dlg.danger ? 'btn bg-bad text-white' : 'btn-primary'} onClick={() => close(true)}>{dlg.confirm ?? 'Confirm'}</button>
+                <button className="btn bg-bad text-white" onClick={() => close(false)}>No</button>
+                <button className="btn bg-good text-black" onClick={() => close(true)}>Yes{dlg.confirm ? `, ${dlg.confirm.toLowerCase()}` : ''}</button>
               </div>
             </div>
           </div>

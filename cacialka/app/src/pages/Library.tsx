@@ -5,8 +5,8 @@ import { useData } from '../lib/data';
 import { toggleFavorite } from '../lib/actions';
 import { EQUIPMENT, EXERCISE_TYPES, MUSCLES, MUSCLE_LABEL, PATTERNS, type Exercise, type MuscleId } from '../db/types';
 import { MuscleFigure } from '../components/Body';
-import { artSrc, Empty, ExerciseArt, PageHeader, PhotoLoop, Sheet, Thumb } from '../components/ui';
-import { photosFor } from '../data/photos';
+import { artSrc, Empty, ExerciseArt, PageHeader, Sheet, Thumb } from '../components/ui';
+import { ExercisePeek } from '../components/ExercisePeek';
 
 type Sort = 'name' | 'recent' | 'used';
 interface Filters { equipment: string[]; type: string[]; pattern: string[]; secondary: boolean; sort: Sort }
@@ -78,7 +78,7 @@ function ExerciseBrowser({ mode, onClose, onPick }: { mode: 'browse' | 'pick'; o
   const showRecent = !query && !muscle && activeFilterCount === 0 && recent.length > 0;
   const tap = (e: Exercise) => {
     if (mode === 'pick') setPicked((p) => (p.includes(e.id) ? p.filter((x) => x !== e.id) : [...p, e.id]));
-    else nav(`/library/${e.id}`);
+    else setInfo(e); // quick look first; the popup links to the full page
   };
   const cardProps = { favSet, picked, onTap: tap, onInfo: setInfo, view };
 
@@ -138,22 +138,7 @@ function ExerciseBrowser({ mode, onClose, onPick }: { mode: 'browse' | 'pick'; o
       )}
 
       <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onChange={setFilters} />
-      <Sheet open={!!info} onClose={() => setInfo(null)} title={info?.name}>
-        {info && (
-          <div>
-            <div className="mb-3 flex h-52 items-center justify-center overflow-hidden rounded-2xl bg-card">
-              {photosFor(info.id).length > 0 && !info.image ? <PhotoLoop srcs={photosFor(info.id)} alt={`${info.name} demonstration`} className="h-full w-full" /> : <ExerciseArt ex={info} figureClass="h-full max-w-full" />}
-            </div>
-            <p className="text-[15px] leading-snug text-white/90">{info.description}</p>
-            {info.instructions.length > 0 && (
-              <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[15px] leading-snug text-muted">
-                {info.instructions.map((s, i) => <li key={i}>{s}</li>)}
-              </ol>
-            )}
-            <button className="btn-secondary mt-4 w-full" onClick={() => { const id = info.id; setInfo(null); onClose?.(); nav(`/library/${id}`); }}>Open exercise</button>
-          </div>
-        )}
-      </Sheet>
+      <ExercisePeek ex={info} onClose={() => setInfo(null)} onOpen={onClose} />
     </>
   );
 }

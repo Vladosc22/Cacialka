@@ -13,6 +13,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { void navigator.serviceWorker.register('./sw.js'); });
 }
 
+// Desktop hover hint for icon-only controls: reuse their accessible name as the native tooltip.
+document.addEventListener('pointerover', (e) => {
+  const el = (e.target as Element | null)?.closest?.('button[aria-label], a[aria-label], [role=button][aria-label]');
+  if (el && !el.hasAttribute('title')) el.setAttribute('title', el.getAttribute('aria-label')!);
+});
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>

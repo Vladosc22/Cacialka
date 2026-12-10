@@ -82,7 +82,7 @@ function BottomNav() {
 function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-white/[0.06] bg-bg px-3 py-6 md:flex" aria-label="Main">
-      <div className="mb-6 px-3 text-[19px] font-extrabold tracking-[0.08em]">{APP_NAME}</div>
+      <NavLink to="/" className="mb-6 px-3 text-[19px] font-extrabold tracking-[0.08em]" title="Go to Home">{APP_NAME}</NavLink>
       {NAV.map(({ to, label, icon: Icon }) => (
         <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `mb-1 flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${isActive ? 'bg-card2 text-white' : 'text-muted hover:text-white'}`}>
           <Icon size={20} strokeWidth={1.9} />

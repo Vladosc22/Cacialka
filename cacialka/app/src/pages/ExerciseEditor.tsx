@@ -59,7 +59,7 @@ export default function ExerciseEditor() {
 
   const remove = async () => {
     if (!existing) return;
-    if (!(await confirm({ title: `Delete ${existing.name}?`, body: 'It will also be removed from your routines. This cannot be undone.', confirm: 'Delete', danger: true }))) return;
+    if (!(await confirm({ title: `Are you sure you want to delete ${existing.name}?`, body: 'It will also be removed from your routines. This cannot be undone.', confirm: 'Delete', danger: true }))) return;
     try {
       await deleteExercise(existing.id);
       toast('Exercise deleted');

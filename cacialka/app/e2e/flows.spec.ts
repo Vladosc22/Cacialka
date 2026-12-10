@@ -80,6 +80,7 @@ test('every core flow works and persists', async ({ page }) => {
   await expect(incline.getByLabel('Set 5 reps')).toBeVisible();
   await incline.getByRole('button', { name: 'Set 5 options' }).click();
   await page.getByRole('button', { name: 'Delete set' }).click();
+  await confirmWith(page, 'Delete');
   await expect(incline.getByLabel('Set 5 reps')).toBeHidden();
   await incline.getByRole('button', { name: 'Set 4 options' }).click();
   await page.getByRole('button', { name: 'Mark as warm-up' }).click();
@@ -90,14 +91,16 @@ test('every core flow works and persists', async ({ page }) => {
   await page.getByLabel('Workout notes').fill('Slept well, felt strong');
 
   // Remove, reorder and add exercises.
-  await page.getByRole('button', { name: 'Options for Lat Pulldown' }).click();
+  await page.getByRole('button', { name: 'Options for Close-Grip Lat Pulldown' }).click();
   await page.getByRole('button', { name: 'Remove exercise' }).click();
-  await expect(page.getByRole('region', { name: 'Lat Pulldown' })).toBeHidden();
-  await page.getByRole('button', { name: 'Options for Cable Fly' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Are you sure you want to remove Close-Grip Lat Pulldown?');
+  await confirmWith(page, 'Remove');
+  await expect(page.getByRole('region', { name: 'Close-Grip Lat Pulldown' })).toBeHidden();
+  await page.getByRole('button', { name: 'Options for Machine Fly (Pec Deck)' }).click();
   await page.getByRole('button', { name: 'Move up' }).click();
   await expect.poll(async () => {
     const order = await page.locator('section[aria-label]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-    return order.indexOf('Cable Fly') < order.indexOf('Chest-Supported Row');
+    return order.indexOf('Machine Fly (Pec Deck)') < order.indexOf('Chest-Supported Row');
   }).toBe(true);
   await page.getByRole('button', { name: 'Add exercise' }).click();
   await page.getByRole('button', { name: 'Cable Crunch', exact: true }).click();
@@ -218,7 +221,14 @@ test('lb units convert and exercises reorder by drag', async ({ page }) => {
 
   await nav(page, 'Workouts');
   await page.getByRole('button', { name: 'Start Upper 1' }).click();
+  // Updated program: wide-grip pulldown replaced pull-ups.
+  await expect(page.getByRole('region', { name: 'Lat Pulldown (Wide, Pronated)' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Pull-up' })).toHaveCount(0);
   const bench = page.getByRole('region', { name: 'Bench Press' });
+  // Tapping the exercise opens the quick-look popup with the movement.
+  await bench.getByRole('button', { name: 'Show how to do Bench Press' }).click();
+  await expect(page.getByRole('dialog', { name: 'Bench Press' }).getByRole('img', { name: /start and finish position/ })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await bench.getByLabel('Set 1 weight in lb').fill('100');
   await bench.getByLabel('Set 1 reps').fill('5');
   await bench.getByRole('button', { name: 'Complete set 1' }).click();

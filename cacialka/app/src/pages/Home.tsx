@@ -41,7 +41,7 @@ export default function Home() {
 
   return (
     <>
-      <PageHeader title={APP_NAME} right={<span className="pr-3 text-[14px] text-muted">{formatDate(today, { weekday: 'long', day: 'numeric', month: 'short' })}</span>} />
+      <PageHeader title={<Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} title="Go to Home">{APP_NAME}</Link>} right={<span className="pr-3 text-[14px] text-muted">{formatDate(today, { weekday: 'long', day: 'numeric', month: 'short' })}</span>} />
       <Page>
         {/* Today */}
         <section aria-label="Today" className="card overflow-hidden">

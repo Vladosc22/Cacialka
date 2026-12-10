@@ -96,7 +96,7 @@ function Routines() {
             <SheetAction icon={<CalendarDays size={20} />} onClick={() => { setSchedule(menu); setMenu(null); }}>Schedule on a date</SheetAction>
             <SheetAction danger icon={<Trash2 size={20} />} onClick={async () => {
               setMenu(null);
-              if (await confirm({ title: `Delete ${menu.name}?`, body: 'Its scheduled days are removed too. Past workouts stay in your history.', confirm: 'Delete', danger: true })) {
+              if (await confirm({ title: `Are you sure you want to delete ${menu.name}?`, body: 'Its scheduled days are removed too. Past workouts stay in your history.', confirm: 'Delete', danger: true })) {
                 await deleteRoutine(menu.id);
                 toast('Routine deleted');
               }

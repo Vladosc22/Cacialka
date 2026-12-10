@@ -11,7 +11,7 @@ import {
 import { addDays, formatDate, fromISODate, startOfWeek, toISODate, todayISO } from '../lib/dates';
 import { MUSCLES, MUSCLE_LABEL, type MuscleId } from '../db/types';
 import { Body, HEAT } from '../components/Body';
-import { Empty, Page, PageHeader, Section, Segmented, Stat, useToast } from '../components/ui';
+import { Empty, Page, PageHeader, Section, Segmented, Stat, useConfirm, useToast } from '../components/ui';
 
 type Tab = 'overview' | 'muscles' | 'exercises' | 'records';
 
@@ -119,6 +119,7 @@ function Bodyweight() {
   const { bodyweight } = useData();
   const { u, w, show, toKg } = useUnit();
   const toast = useToast();
+  const confirm = useConfirm();
   const [val, setVal] = useState('');
   const last = bodyweight[bodyweight.length - 1];
   const monthAgo = toISODate(addDays(new Date(), -30));
@@ -129,8 +130,8 @@ function Bodyweight() {
   const save = async () => {
     const n = Number(val.replace(',', '.'));
     if (!Number.isFinite(n) || n < 20 || n > (u === 'lb' ? 900 : 400)) { toast(`Enter your weight in ${u}, e.g. ${u === 'lb' ? '172' : '78.5'}`, 'bad'); return; }
+    setVal(''); // clear first so anything typed while saving isn't wiped
     await saveBodyweight(todayISO(), toKg(n));
-    setVal('');
     toast('Bodyweight logged', 'good');
   };
 
@@ -164,7 +165,9 @@ function Bodyweight() {
               <div key={b.id} className="flex items-center justify-between py-1.5 text-[14px]">
                 <span className="text-muted">{formatDate(b.date)}</span>
                 <span className="flex items-center gap-1 tabular-nums">{w(b.kg)}
-                  <button className="icon-btn text-faint" onClick={() => void deleteBodyweight(b.id)} aria-label={`Delete entry for ${formatDate(b.date)}`}><Trash2 size={16} /></button>
+                  <button className="icon-btn text-faint" aria-label={`Delete entry for ${formatDate(b.date)}`} onClick={async () => {
+                    if (await confirm({ title: `Are you sure you want to delete the entry for ${formatDate(b.date)}?`, confirm: 'Delete', danger: true })) void deleteBodyweight(b.id);
+                  }}><Trash2 size={16} /></button>
                 </span>
               </div>
             ))}
