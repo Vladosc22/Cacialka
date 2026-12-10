@@ -1,0 +1,9 @@
+Build the CACIALKA workout tracker described in this folder.
+
+1. Read HANDOFF.md first, then BRIEF.md (the full spec), and look at every image in reference/.
+2. Use the kit skill: look at this project and tell me exactly which of my installed-but-off skills, plugins and frameworks it needs (and which to skip). Then wait for my yes before turning any on.
+3. Decide whether to build on starter/ (data layer and logic already done and tested) or start fresh, and tell me why in one or two lines.
+4. Build the complete working app following BRIEF.md, with my 4-day program preloaded as in HANDOFF.md. Do not copy the commercial exercise illustrations from the screenshots.
+5. Test every flow in a real browser at iPhone size, make the production build pass, and finish with the report BRIEF.md §19 asks for.
+
+Ask me before anything destructive, before using any of my accounts (Supabase, Vercel, GitHub), and before deploying.
