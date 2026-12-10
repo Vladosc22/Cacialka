@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
-  CalendarEvent, Exercise, Favorite, Note, PersonalRecord, Routine, RoutineExercise,
+  BodyweightEntry, CalendarEvent, Exercise, Favorite, Note, PersonalRecord, Routine, RoutineExercise,
   Session, SessionExercise, SetEntry, Setting,
 } from './types';
 import { seedDatabase } from '../data/seed';
@@ -18,6 +18,7 @@ export class ForgeDB extends Dexie {
   calendar!: Table<CalendarEvent, string>;
   notes!: Table<Note, string>;
   settings!: Table<Setting, string>;
+  bodyweight!: Table<BodyweightEntry, string>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -34,6 +35,8 @@ export class ForgeDB extends Dexie {
       notes: 'id, scope, exerciseId, updatedAt',
       settings: 'key',
     });
+    // v2: bodyweight log. Existing tables are kept as they are.
+    this.version(2).stores({ bodyweight: 'id, date' });
     this.on('populate', (tx) => {
       // Runs once, when the database is first created.
       void seedDatabase(tx as never);
@@ -45,6 +48,6 @@ export const db = new ForgeDB();
 
 export const ALL_TABLES = [
   'exercises', 'favorites', 'routines', 'routineExercises', 'sessions', 'sessionExercises',
-  'sets', 'prs', 'calendar', 'notes', 'settings',
+  'sets', 'prs', 'calendar', 'notes', 'settings', 'bodyweight',
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];

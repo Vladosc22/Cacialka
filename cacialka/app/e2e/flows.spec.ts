@@ -249,3 +249,47 @@ test('lb units convert and exercises reorder by drag', async ({ page }) => {
   await expect(page.getByText('45.4 kg × 5')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('progression targets and bodyweight log', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/#/workouts');
+
+  // Hit the top of Bench Press's 5-7 range on all 4 sets.
+  await page.getByRole('button', { name: 'Start Upper 1' }).click();
+  const bench = page.getByRole('region', { name: 'Bench Press' });
+  await expect(bench.getByLabel('Suggested target')).toBeHidden(); // no history yet
+  for (let i = 1; i <= 4; i++) {
+    await bench.getByLabel(`Set ${i} weight in kg`).fill('60');
+    await bench.getByLabel(`Set ${i} reps`).fill('7');
+    await bench.getByRole('button', { name: `Complete set ${i}` }).click();
+    await page.getByRole('button', { name: 'Skip' }).click();
+  }
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Done' }).first().click();
+
+  // Next time: go up 2.5 kg and restart at 5 reps; Apply fills the sets.
+  await page.goto('/#/workouts');
+  await page.getByRole('button', { name: 'Start Upper 1' }).click();
+  const target = bench.getByLabel('Suggested target');
+  await expect(target).toContainText('62.5 kg × 5');
+  await target.getByRole('button', { name: 'Apply' }).click();
+  await expect(bench.getByLabel('Set 1 weight in kg')).toHaveValue('62.5');
+  await expect(bench.getByLabel('Set 4 reps')).toHaveValue('5');
+  await page.getByRole('button', { name: 'Discard' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click();
+  await expect(page.getByRole('heading', { name: 'CACIALKA' })).toBeVisible(); // discard returns to Home
+
+  // Bodyweight: one entry per day, logging again replaces it.
+  await page.goto('/#/progress');
+  await page.getByLabel("Today's bodyweight in kg").fill('80');
+  await page.getByRole('button', { name: 'Log', exact: true }).click();
+  await page.getByLabel("Today's bodyweight in kg").fill('79,5');
+  await page.getByRole('button', { name: 'Log', exact: true }).click();
+  await expect(page.getByText('79.5 kg').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Delete entry for/ })).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByText('79.5 kg').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -46,6 +46,8 @@ Rules worth knowing:
 - Weights are always stored in kg. **You → Weight unit** switches display and entry to lb without changing history.
 - During a workout the screen stays on (Screen Wake Lock) so the phone doesn't lock between sets.
 - Every control is at least 44px tall for one-handed use; below 360px wide the logger hides the Previous column (kg/reps hints still show last time).
+- The logger suggests next-session targets (double progression from the rep range in your routine) with an **Apply** button.
+- Bodyweight log with a trend chart under Progress (one entry per day, stored in kg).
 - Reorder exercises by dragging (exercise ⋮ → Reorder exercises in a workout, or Reorder in the routine editor).
 - **You → Notify when rest ends** sends a system notification if the app is in the background
   (iPhone: only the Home Screen app, iOS 16.4+, and iOS may delay it until you return because it pauses web apps).
@@ -70,17 +72,11 @@ No environment variables are needed. There is no backend; cloud sync (e.g. Supab
 
 The build is a static site (`dist/`).
 
-Dashboard: New Project → import the repository → **Root Directory: `app`** → Framework preset **Vite**
-(build `npm run build`, output `dist`) → Deploy.
+The project is connected to GitHub (`Vladosc22/Cacialka`) with **Root Directory `cacialka/app`**, so every push to `main`
+deploys to production and every other branch gets a preview URL. Nothing to run by hand.
 
-CLI:
-
-```bash
-npm i -g vercel
-cd app
-vercel          # preview
-vercel --prod   # production
-```
+Setting it up from scratch: Vercel → New Project → import the repository → Root Directory `cacialka/app` → preset **Vite**
+(build `npm run build`, output `dist`).
 
 On the iPhone: open the URL in Safari → Share → **Add to Home Screen** for the full-screen app.
 Data lives per browser/origin: the home-screen app and a Safari tab on another URL do not share data.

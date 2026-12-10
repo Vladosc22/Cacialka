@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import type {
-  CalendarEvent, Exercise, Favorite, Note, PersonalRecord, Routine, RoutineExercise, Session,
+  BodyweightEntry, CalendarEvent, Exercise, Favorite, Note, PersonalRecord, Routine, RoutineExercise, Session,
   SessionExercise, SetEntry,
 } from '../db/types';
 import { buildIndex, type Index } from './stats';
@@ -27,6 +27,7 @@ export interface AppData {
   prs: PersonalRecord[];
   calendar: CalendarEvent[];
   notes: Note[];
+  bodyweight: BodyweightEntry[];
   settings: Settings;
   ix: Index;
   favSet: Set<string>;
@@ -51,9 +52,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const calendar = useLiveQuery(() => db.calendar.toArray());
   const notes = useLiveQuery(() => db.notes.toArray());
   const settingsRows = useLiveQuery(() => db.settings.toArray());
+  const bodyweight = useLiveQuery(() => db.bodyweight.orderBy('date').toArray());
 
   const value = useMemo<AppData | null>(() => {
-    if (!exercises || !favorites || !routines || !routineExercises || !sessions || !sessionExercises || !sets || !prs || !calendar || !notes || !settingsRows) return null;
+    if (!exercises || !favorites || !routines || !routineExercises || !sessions || !sessionExercises || !sets || !prs || !calendar || !notes || !settingsRows || !bodyweight) return null;
     const s = Object.fromEntries(settingsRows.map((r) => [r.key, r.value]));
     const settings: Settings = {
       unit: (s.unit as Settings['unit']) ?? 'kg',
@@ -67,11 +69,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return {
       exercises: [...exercises].sort((a, b) => a.name.localeCompare(b.name)),
       favorites, routines: [...routines].sort((a, b) => a.createdAt - b.createdAt), routineExercises,
-      sessions, sessionExercises, sets, prs, calendar, notes, settings, ix,
+      sessions, sessionExercises, sets, prs, calendar, notes, bodyweight, settings, ix,
       favSet: new Set(favorites.map((f) => f.exerciseId)),
       active: sessions.find((x) => x.status === 'active'),
     };
-  }, [exercises, favorites, routines, routineExercises, sessions, sessionExercises, sets, prs, calendar, notes, settingsRows]);
+  }, [exercises, favorites, routines, routineExercises, sessions, sessionExercises, sets, prs, calendar, notes, bodyweight, settingsRows]);
 
   if (!value) {
     return (

@@ -125,3 +125,5 @@ export interface Note {
 }
 
 export interface Setting { key: string; value: unknown }
+
+export interface BodyweightEntry { id: string; date: string; kg: number; createdAt: number }

@@ -316,3 +316,41 @@ export function daysInRange(from: string, to: string) {
 
 export const fmtNum = (n: number) =>
   n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : `${Math.round(n * 10) / 10}`;
+
+// ---------- Double progression (next-session targets) ----------
+
+/** "6-8" → [6, 8]; "15" → [15, 15]; anything else → null. */
+export function parseRange(s: string): [number, number] | null {
+  const m = s.match(/(\d+)\s*[-–]\s*(\d+)/);
+  if (m) return [Number(m[1]), Number(m[2])];
+  const n = s.match(/^\s*(\d+)\s*$/);
+  return n ? [Number(n[1]), Number(n[1])] : null;
+}
+
+export interface Suggestion {
+  kind: 'increase' | 'reps' | 'maxed';
+  sets: { weight: number | null; reps: number }[];
+}
+
+/**
+ * Double progression: once every top-weight set reached the top of the rep range, add weight and
+ * restart at the bottom of the range; otherwise keep the weight and add a rep to each set below the top.
+ * Bodyweight work (no load) that maxes the range is flagged so the user adds load or a harder variation.
+ */
+export function suggestNext(prev: SetEntry[], range: [number, number] | null, increment: number): Suggestion | null {
+  if (!prev.length || !range) return null;
+  const [lo, hi] = range;
+  const top = Math.max(...prev.map((s) => s.weight ?? 0));
+  const topSets = prev.filter((s) => (s.weight ?? 0) === top);
+  if (topSets.every((s) => (s.reps ?? 0) >= hi)) {
+    if (top <= 0) return { kind: 'maxed', sets: prev.map(() => ({ weight: null, reps: hi })) };
+    const next = Math.round((top + increment) * 100) / 100;
+    return { kind: 'increase', sets: prev.map(() => ({ weight: next, reps: lo })) };
+  }
+  return { kind: 'reps', sets: prev.map((s) => ({ weight: s.weight, reps: Math.min(hi, Math.max(lo, (s.reps ?? 0) + 1)) })) };
+}
+
+/** Smallest practical jump per equipment, in kg. */
+export const INCREMENT_KG: Record<string, number> = {
+  barbell: 2.5, 'ez-bar': 2.5, machine: 2.5, cable: 2.5, dumbbell: 2, kettlebell: 4, band: 2.5, other: 2.5, bodyweight: 2.5,
+};

@@ -315,6 +315,20 @@ export async function deleteNote(id: string) {
   await db.notes.delete(id);
 }
 
+// ---------- Bodyweight ----------
+
+/** One entry per day: logging again on the same date replaces it. */
+export async function saveBodyweight(date: string, kg: number) {
+  await db.transaction('rw', db.bodyweight, async () => {
+    await db.bodyweight.where('date').equals(date).delete();
+    await db.bodyweight.add({ id: uid(), date, kg, createdAt: Date.now() });
+  });
+}
+
+export async function deleteBodyweight(id: string) {
+  await db.bodyweight.delete(id);
+}
+
 // ---------- Settings ----------
 
 export async function setSetting(key: string, value: unknown) {

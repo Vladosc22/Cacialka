@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChevronLeft, ChevronRight, Trash2, Trophy } from 'lucide-react';
+import { deleteBodyweight, saveBodyweight } from '../lib/actions';
 import { useData } from '../lib/data';
 import { useUnit } from '../lib/units';
 import {
@@ -10,7 +11,7 @@ import {
 import { addDays, formatDate, fromISODate, startOfWeek, toISODate, todayISO } from '../lib/dates';
 import { MUSCLES, MUSCLE_LABEL, type MuscleId } from '../db/types';
 import { Body, HEAT } from '../components/Body';
-import { Empty, Page, PageHeader, Section, Segmented, Stat } from '../components/ui';
+import { Empty, Page, PageHeader, Section, Segmented, Stat, useToast } from '../components/ui';
 
 type Tab = 'overview' | 'muscles' | 'exercises' | 'records';
 
@@ -58,7 +59,7 @@ function Overview() {
     return { week: s.start, volume: Math.round(show(s.volume)), workouts: s.workouts };
   }), [ix, prs, monday, u]); // show() changes only with u
 
-  if (!ix.completed.length) return <Empty title="No workouts yet" body="Finish your first workout and your stats, charts and weekly report start here." />;
+  if (!ix.completed.length) return <><Empty title="No workouts yet" body="Finish your first workout and your stats, charts and weekly report start here." /><Bodyweight /></>;
   return (
     <>
       <div className="card grid grid-cols-3 gap-x-3 gap-y-4 p-4">
@@ -108,7 +109,69 @@ function Overview() {
           </ResponsiveContainer>
         </div>
       </Section>
+
+      <Bodyweight />
     </>
+  );
+}
+
+function Bodyweight() {
+  const { bodyweight } = useData();
+  const { u, w, show, toKg } = useUnit();
+  const toast = useToast();
+  const [val, setVal] = useState('');
+  const last = bodyweight[bodyweight.length - 1];
+  const monthAgo = toISODate(addDays(new Date(), -30));
+  const base = bodyweight.find((b) => b.date >= monthAgo);
+  const change = last && base && base.id !== last.id ? last.kg - base.kg : null;
+  const data = bodyweight.slice(-90).map((b) => ({ date: b.date, v: show(b.kg) }));
+
+  const save = async () => {
+    const n = Number(val.replace(',', '.'));
+    if (!Number.isFinite(n) || n < 20 || n > (u === 'lb' ? 900 : 400)) { toast(`Enter your weight in ${u}, e.g. ${u === 'lb' ? '172' : '78.5'}`, 'bad'); return; }
+    await saveBodyweight(todayISO(), toKg(n));
+    setVal('');
+    toast('Bodyweight logged', 'good');
+  };
+
+  return (
+    <Section title="Bodyweight">
+      <div className="card p-4">
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="Latest" value={last ? w(last.kg) : '—'} sub={last ? formatDate(last.date) : 'No entries yet'} />
+          <Stat label="Last 30 days" value={change == null ? '—' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${w(Math.abs(change))}`} sub={change == null ? 'Needs two entries' : undefined} />
+        </div>
+        <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <input className="input" inputMode="decimal" placeholder={`Today's weight (${u})`} value={val} onChange={(e) => setVal(e.target.value)} aria-label={`Today's bodyweight in ${u}`} />
+          <button className="btn-primary shrink-0 px-5" disabled={!val.trim()}>Log</button>
+        </form>
+        {data.length >= 2 ? (
+          <div className="mt-4 h-44" aria-label="Bodyweight over time">
+            <ResponsiveContainer>
+              <LineChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: -14 }}>
+                <CartesianGrid stroke="#2e2e35" vertical={false} />
+                <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d, { day: 'numeric', month: 'short' })} tick={{ fill: '#62626b', fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
+                <YAxis domain={['dataMin - 1', 'dataMax + 1']} tick={{ fill: '#62626b', fontSize: 11 }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => fmtNum(v)} />
+                <Tooltip contentStyle={{ background: '#232328', border: 'none', borderRadius: 12, color: '#fff' }} labelFormatter={(d) => formatDate(String(d))} formatter={(v) => [`${v} ${u}`, 'Bodyweight']} />
+                <Line type="monotone" dataKey="v" stroke="#30d158" strokeWidth={2.2} dot={{ r: 2.5, fill: '#30d158', strokeWidth: 0 }} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ) : <p className="mt-3 text-[13px] text-muted">Log it on two different days to see your trend. One entry per day; logging again replaces today's.</p>}
+        {bodyweight.length > 0 && (
+          <div className="mt-3 divide-y divide-line/60 border-t border-line/60">
+            {[...bodyweight].reverse().slice(0, 5).map((b) => (
+              <div key={b.id} className="flex items-center justify-between py-1.5 text-[14px]">
+                <span className="text-muted">{formatDate(b.date)}</span>
+                <span className="flex items-center gap-1 tabular-nums">{w(b.kg)}
+                  <button className="icon-btn text-faint" onClick={() => void deleteBodyweight(b.id)} aria-label={`Delete entry for ${formatDate(b.date)}`}><Trash2 size={16} /></button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 

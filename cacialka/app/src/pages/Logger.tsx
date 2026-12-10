@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, Copy, EllipsisVertical, Flame, Plus, Save, Timer, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, Copy, EllipsisVertical, Flame, Plus, Save, Timer, Trash2, TrendingUp } from 'lucide-react';
 import { useData } from '../lib/data';
 import { useUnit } from '../lib/units';
 import {
   addExerciseToSession, addSet, deleteSession, deleteSet, duplicateSet, finishWorkout, moveSessionExercise,
   removeSessionExercise, reorderSessionExercises, saveSessionAsRoutine, startWorkout, toggleSet, updateSession, updateSessionExercise, updateSet,
 } from '../lib/actions';
-import { previousPerformance } from '../lib/stats';
+import { INCREMENT_KG, parseRange, previousPerformance, suggestNext } from '../lib/stats';
 import { formatClock, formatDate, formatDuration, REST_OPTIONS, restLabel } from '../lib/dates';
 import { rest, useNow, useRest } from '../lib/rest';
 import type { SessionExercise, SetEntry } from '../db/types';
@@ -195,7 +195,21 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
   const sets = ix.setsBySe.get(se.id) ?? [];
   const prev = previousPerformance(se.exerciseId, ix, se.sessionId);
   const notes = useField(se.notes, (v) => void updateSessionExercise(se.id, { notes: v }));
-  const { u } = useUnit();
+  const { u, w, toKg } = useUnit();
+  const { routineExercises } = useData();
+  // Rep range from this workout, else from any routine that has the exercise.
+  const range = parseRange(se.targetReps || routineExercises.find((r) => r.exerciseId === se.exerciseId)?.reps || '');
+  const sug = suggestNext(prev, range, u === 'lb' ? toKg(5) : INCREMENT_KG[ex?.equipment ?? 'other'] ?? 2.5);
+  const work = sets.filter((s) => !s.warmup);
+  const applyTargets = () => {
+    if (!sug) return;
+    work.forEach((s, k) => {
+      if (s.completed) return;
+      const t = sug.sets[k] ?? sug.sets[sug.sets.length - 1];
+      void updateSet(s.id, { weight: t.weight, reps: t.reps });
+    });
+    toast('Targets filled in', 'good');
+  };
   const done = sets.filter((s) => s.completed).length;
   const pct = sets.length ? done / sets.length : 0;
   let workNo = 0;
@@ -218,6 +232,17 @@ function ExerciseBlock({ se, first, last, autoRest, onReorder }: { se: SessionEx
         </button>
         {se.targetReps && <span className="text-muted">Target {se.targetReps} reps</span>}
       </div>
+      {sug && !work.every((s) => s.completed) && (
+        <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-accent/10 py-1.5 pl-3 pr-1.5" aria-label="Suggested target">
+          <TrendingUp size={17} className="shrink-0 text-accent" />
+          <span className="min-w-0 flex-1 text-[14px] leading-snug">
+            {sug.kind === 'increase' && <>All sets hit {range?.[1]} last time. Go up: <b>{w(sug.sets[0].weight ?? 0)} × {sug.sets[0].reps}</b></>}
+            {sug.kind === 'reps' && <>Same weight, beat last time: <b>{sug.sets.map((s) => s.reps).join(' / ')} reps</b></>}
+            {sug.kind === 'maxed' && <>Top of the range on every set. Add load or a harder variation.</>}
+          </span>
+          {sug.kind !== 'maxed' && <button className="btn btn-sm shrink-0 bg-accent text-white" onClick={applyTargets}>Apply</button>}
+        </div>
+      )}
 
       <div className="mt-2 grid grid-cols-[30px_minmax(0,1fr)_54px_48px_44px] min-[360px]:grid-cols-[34px_minmax(0,1fr)_62px_54px_48px_44px] items-center gap-x-1 px-1 text-[12px] font-medium text-faint">
         <span className="text-center">Set</span><span className="hidden pl-1 min-[360px]:block">Previous</span><span className="text-center">{u}</span><span className="text-center">Reps</span><span className="text-center">RPE</span>

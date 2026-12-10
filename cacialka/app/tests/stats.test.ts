@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildIndex, detectPRs, e1rm, intensityLevel, muscleActivity, previousPerformance, weekStreaks } from '../src/lib/stats';
+import { buildIndex, detectPRs, e1rm, intensityLevel, muscleActivity, parseRange, previousPerformance, suggestNext, weekStreaks } from '../src/lib/stats';
 import { seedExercises, seedRoutines, planEvents } from '../src/data/seed';
 import type { Session, SessionExercise, SetEntry } from '../src/db/types';
 
@@ -114,5 +114,31 @@ describe('seed', () => {
   it('plans Mon/Tue/Thu/Fri from today on', () => {
     const ev = planEvents(1, new Date(2026, 11, 7)); // Monday
     expect(ev.map((e) => e.date)).toEqual(['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11']);
+  });
+});
+
+describe('suggestNext (double progression)', () => {
+  const set = (weight: number, reps: number) => ({ id: 'x', sessionId: 's', sessionExerciseId: 'e', order: 0, weight, reps, rpe: null, completed: true, completedAt: 1 });
+  it('parses rep ranges', () => {
+    expect(parseRange('6-8')).toEqual([6, 8]);
+    expect(parseRange('12–15')).toEqual([12, 15]);
+    expect(parseRange('15')).toEqual([15, 15]);
+    expect(parseRange('')).toBeNull();
+  });
+  it('adds weight and resets reps once every set hits the top of the range', () => {
+    const s = suggestNext([set(60, 8), set(60, 8), set(60, 8)], [6, 8], 2.5);
+    expect(s?.kind).toBe('increase');
+    expect(s?.sets).toEqual([{ weight: 62.5, reps: 6 }, { weight: 62.5, reps: 6 }, { weight: 62.5, reps: 6 }]);
+  });
+  it('keeps the weight and adds a rep while below the top', () => {
+    const s = suggestNext([set(60, 8), set(60, 7), set(60, 6)], [6, 8], 2.5);
+    expect(s?.kind).toBe('reps');
+    expect(s?.sets.map((x) => x.reps)).toEqual([8, 8, 7]);
+    expect(s?.sets.every((x) => x.weight === 60)).toBe(true);
+  });
+  it('flags maxed-out bodyweight work and needs history and a range', () => {
+    expect(suggestNext([set(0, 20), set(0, 20)], [12, 20], 2.5)?.kind).toBe('maxed');
+    expect(suggestNext([], [6, 8], 2.5)).toBeNull();
+    expect(suggestNext([set(60, 8)], null, 2.5)).toBeNull();
   });
 });
