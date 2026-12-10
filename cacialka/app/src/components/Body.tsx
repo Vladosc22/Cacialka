@@ -9,9 +9,10 @@ import { MUSCLE_LABEL } from '../db/types';
 type View = 'front' | 'back';
 interface Region { group: MuscleId; d: string }
 
-const HEAD = 'M100,9 C109,9 114,17 114,27 C114,37 108,44 100,44 C92,44 86,37 86,27 C86,17 91,9 100,9 Z';
+// ~1/8.5 of body height and ~1/3 of shoulder width: realistic athletic proportions.
+const HEAD = 'M100,1 C111,1 118,9 118,21 C118,32 113,42 106,45.5 C103,47 97,47 94,45.5 C87,42 82,32 82,21 C82,9 89,1 100,1 Z';
 const SILHOUETTE_HALF =
-  'M100,40 L106,42 C107,48 107,53 108,56 C113,61 121,63 130,64 C146,65 156,75 157,92 C159,104 161,116 161,128 ' +
+  'M100,40 L109,41 C109.5,47 110,52 111,56 C115,61 121,63 130,64 C146,65 156,75 157,92 C159,104 161,116 161,128 ' +
   'C162,141 163,151 164,160 C168,176 169,196 166,214 C168,224 168,238 162,246 C158,250 153,248 152,240 ' +
   'C150,230 150,222 151,214 C149,198 145,180 143,166 C141,158 139,150 138,140 C137,128 136,118 134,112 ' +
   'C132,124 130,140 128,156 C127,166 128,176 132,188 C136,200 138,214 138,230 C138,252 135,272 131,290 ' +
@@ -27,7 +28,7 @@ const FRONT: Region[] = [
   { group: 'forearms', d: FOREARM },
   { group: 'biceps', d: UPPER_ARM },
   { group: 'shoulders', d: DELTOID },
-  { group: 'back', d: 'M107,56 C113,61 121,63 129,64 C121,67 113,68 107,66 Z' }, // upper traps
+  { group: 'back', d: 'M110,56 C115,61 122,63 129,64 C122,67 115,68 110,66 Z' }, // upper traps
   { group: 'chest', d: 'M101,69 C110,66 122,67 132,73 C135,81 135,92 130,102 C123,110 110,112 101,108 Z' },
   { group: 'abs', d: 'M101,112 L115,112 C117,130 117,152 115,172 C113,186 108,197 101,202 Z' },
   { group: 'abs', d: 'M118,113 C124,113 129,117 130,125 C130,141 129,157 129,169 C126,177 122,183 118,186 C119,161 119,137 118,113 Z' }, // obliques
@@ -45,7 +46,7 @@ const BACK: Region[] = [
   { group: 'triceps', d: UPPER_ARM },
   { group: 'back', d: 'M109,114 C117,110 125,110 132,111 C134,127 132,145 127,161 C122,173 115,181 110,187 C108,170 108,140 109,114 Z' }, // lats
   { group: 'back', d: 'M112,98 C118,88 126,81 133,82 C136,90 135,99 131,107 C125,111 117,109 112,103 Z' }, // infraspinatus / teres
-  { group: 'back', d: 'M101,46 L106,48 C108,56 117,62 130,65 C124,74 116,84 110,96 C106,104 103,112 101,120 Z' }, // traps
+  { group: 'back', d: 'M101,46 L109,47 C110,56 118,62 130,65 C124,74 116,84 110,96 C106,104 103,112 101,120 Z' }, // traps
   { group: 'shoulders', d: DELTOID },
   { group: 'back', d: 'M101,122 L106,118 C106,142 106,170 109,190 C110,196 108,200 104,202 L101,202 Z' }, // erectors
   { group: 'abductors', d: 'M112,193 C120,187 130,187 134,195 C130,199 122,201 114,201 Z' }, // glute medius
@@ -73,7 +74,7 @@ export interface BodyProps {
   title?: string;
 }
 
-const VIEWBOX = { full: '30 4 140 408', upper: '38 6 124 206', lower: '56 178 88 234' };
+const VIEWBOX = { full: '30 0 140 412', upper: '38 0 124 212', lower: '56 178 88 234' };
 
 export function Body({ view, fill, onSelect, selected, crop = 'full', className, base = '#cfcfd4', stroke = '#0b0b0d', title }: BodyProps) {
   const regions = view === 'front' ? FRONT : BACK;
