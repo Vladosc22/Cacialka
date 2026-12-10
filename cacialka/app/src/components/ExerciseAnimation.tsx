@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { Exercise, MuscleId } from '../db/types';
 import { ANIMATIONS, type AnimSpec, type Equip } from '../animation/library';
 import { lerpPose, repPhase, solveFront, solveSide, type FrontPose, type SidePose, type Vec } from '../animation/rig';
@@ -25,85 +25,173 @@ const unitNormal = (p1: Vec, p2: Vec): Vec => {
 const f = (v: number) => v.toFixed(1);
 const neg = (v: Vec): Vec => [-v[0], -v[1]];
 
-/** Tapered capsule between two points. */
-function capsule(p1: Vec, p2: Vec, r1: number, r2: number) {
-  const n = unitNormal(p1, p2);
-  const a: Vec = [p1[0] + n[0] * r1, p1[1] + n[1] * r1], b: Vec = [p2[0] + n[0] * r2, p2[1] + n[1] * r2];
-  const c: Vec = [p2[0] - n[0] * r2, p2[1] - n[1] * r2], d: Vec = [p1[0] - n[0] * r1, p1[1] - n[1] * r1];
-  return `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])} A${r2},${r2} 0 0 0 ${f(c[0])},${f(c[1])} L${f(d[0])},${f(d[1])} A${r1},${r1} 0 0 0 ${f(a[0])},${f(a[1])} Z`;
-}
 
 /** Front of a body segment for a figure facing right (chest, biceps, quads side). */
 const frontN = (p1: Vec, p2: Vec): Vec => neg(unitNormal(p1, p2));
 
-/**
- * An organic muscle shape like the anatomy map's: pointed at both ends, full in the middle.
- * Spans t0..t1 along the segment and u0..u1 across it (u = ±1 at the edges, + towards `toward`).
- */
-function leaf(p1: Vec, p2: Vec, r1: number, r2: number, toward: Vec, t0: number, t1: number, u0: number, u1: number) {
-  const rad = (t: number) => r1 + (r2 - r1) * Math.min(1, Math.max(0, t));
-  const at = (t: number, u: number): Vec => {
-    const c = lerpV(p1, p2, t), r = rad(t);
-    return [c[0] + toward[0] * r * u, c[1] + toward[1] * r * u];
-  };
-  const uc = (u0 + u1) / 2, k = (t1 - t0) * 0.2, p = (v: Vec) => `${f(v[0])},${f(v[1])}`;
-  const S = at(t0, uc), E = at(t1, uc);
-  return `M${p(S)} C${p(at(t0 + k, u1 * 1.02))} ${p(at(t1 - k, u1 * 1.02))} ${p(E)} C${p(at(t1 - k, u0 * 1.02))} ${p(at(t0 + k, u0 * 1.02))} ${p(S)} Z`;
+// ---------- anatomical profiles ----------
+// Each segment's outline is a profile: distance from the bone line to the front (rf) and back (rb) skin,
+// along the segment (t = 0 at the near joint, 1 at the far joint). Bumps are muscle bellies.
+type Profile = { rf: (t: number) => number; rb: (t: number) => number };
+const bump = (t: number, c: number, w: number) => Math.exp(-(((t - c) / w) ** 2));
+const P: Record<'torso' | 'upperArm' | 'forearm' | 'hand' | 'thigh' | 'shin' | 'foot' | 'neck', Profile> = {
+  // shoulder → hip; front = chest/belly, back = upper back, lower-back curve
+  torso: {
+    rf: (t) => 10.6 + 2.3 * bump(t, 0.22, 0.2) - 1.1 * bump(t, 0.64, 0.2) + 0.6 * bump(t, 0.95, 0.12),
+    rb: (t) => 11 + 2 * bump(t, 0.24, 0.24) - 2 * bump(t, 0.76, 0.14) + 1 * bump(t, 1, 0.1),
+  },
+  // shoulder → elbow; deltoid cap at the top, biceps (front) and triceps (back) bellies
+  upperArm: {
+    rf: (t) => 4.4 - 0.9 * t + 1.6 * bump(t, 0.06, 0.16) + 1.5 * bump(t, 0.58, 0.2),
+    rb: (t) => 4.6 - 1.1 * t + 1.8 * bump(t, 0.06, 0.16) + 1.4 * bump(t, 0.4, 0.24),
+  },
+  forearm: { rf: (t) => 3.7 - 1.7 * t + 1.1 * bump(t, 0.22, 0.2), rb: (t) => 3.5 - 1.5 * t + 0.9 * bump(t, 0.2, 0.2) },
+  hand: { rf: () => 2.6, rb: () => 2.4 },
+  // hip → knee; quads (front) and hamstrings (back), narrowing into the knee
+  thigh: {
+    rf: (t) => 6.6 - 2.4 * t + 1.9 * bump(t, 0.4, 0.26),
+    rb: (t) => 7 - 3 * t + 1.7 * bump(t, 0.3, 0.24),
+  },
+  // knee → ankle; shin bone at the front, calf belly at the back
+  shin: {
+    rf: (t) => 4.4 - 2 * t + 0.6 * bump(t, 0.18, 0.2),
+    rb: (t) => 3.9 - 2 * t + 2.7 * bump(t, 0.27, 0.2),
+  },
+  foot: { rf: (t) => 3 - 0.8 * t, rb: (t) => 3.2 - 1 * t },
+  neck: { rf: () => 4.4, rb: () => 4.6 },
+};
+
+/** Point at fraction t along p1→p2, offset u across it: u > 0 towards `toward` (scaled by rf), u < 0 away (by rb). */
+function onBody(p1: Vec, p2: Vec, pr: Profile, toward: Vec, t: number, u: number): Vec {
+  const c = lerpV(p1, p2, t), r = u >= 0 ? pr.rf(Math.min(1, Math.max(0, t))) : pr.rb(Math.min(1, Math.max(0, t)));
+  return [c[0] + toward[0] * r * u, c[1] + toward[1] * r * u];
+}
+
+/** Smooth closed path through points (Catmull-Rom → cubic Bézier). */
+function smoothClosed(pts: Vec[]) {
+  const n = pts.length, p = (v: Vec) => `${f(v[0])},${f(v[1])}`;
+  let d = `M${p(pts[0])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    const c1: Vec = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: Vec = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${p(c1)} ${p(c2)} ${p(p2)}`;
+  }
+  return `${d} Z`;
+}
+
+/** Anatomical outline of a segment: front edge, rounded far end, back edge, rounded near end. */
+function contour(p1: Vec, p2: Vec, pr: Profile, toward: Vec) {
+  const N = 9, ts = Array.from({ length: N }, (_, i) => i / (N - 1));
+  const front = ts.map((t) => onBody(p1, p2, pr, toward, t, 1));
+  const back = [...ts].reverse().map((t) => onBody(p1, p2, pr, toward, t, -1));
+  const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1;
+  const endCap = onBody(p1, p2, pr, toward, 1 + ((pr.rf(1) + pr.rb(1)) / 2) * 0.8 / len, (pr.rf(1) - pr.rb(1)) / (pr.rf(1) + pr.rb(1)));
+  const startCap = onBody(p1, p2, pr, toward, -((pr.rf(0) + pr.rb(0)) / 2) * 0.8 / len, (pr.rf(0) - pr.rb(0)) / (pr.rf(0) + pr.rb(0)));
+  return smoothClosed([...front, endCap, ...back, startCap]);
+}
+
+/** A muscle following the segment's profile: pointed ends, full belly (t0..t1 along, u0..u1 across). */
+function muscleShape(p1: Vec, p2: Vec, pr: Profile, toward: Vec, t0: number, t1: number, u0: number, u1: number) {
+  const N = 6, ts = Array.from({ length: N }, (_, i) => t0 + ((t1 - t0) * i) / (N - 1));
+  // Fullness is greatest mid-muscle and tapers to the tendons.
+  const w = (i: number) => Math.sin((Math.PI * i) / (N - 1)) ** 0.7;
+  const uc = (u0 + u1) / 2;
+  const sideA = ts.map((t, i) => onBody(p1, p2, pr, toward, t, uc + (u1 - uc) * w(i)));
+  const sideB = [...ts].reverse().map((t, i) => onBody(p1, p2, pr, toward, t, uc + (u0 - uc) * w(N - 1 - i)));
+  return smoothClosed([...sideA.slice(0, -1), ...sideB.slice(0, -1)]);
+}
+
+// ---------- paint (gradients are per <svg>, ids from useId) ----------
+interface Paint { muscle: string; muscleFar: string; red: string; skin: string; skinFar: string; head: string; shadow: string }
+const PaintCtx = createContext<Paint | null>(null);
+
+function PaintDefs({ ids }: { ids: Paint }) {
+  // Dome lighting from the upper left: light centre, darker rim, so each muscle reads as a rounded volume.
+  const dome = (id: string, stops: [number, string][]) => (
+    <radialGradient id={id} cx="42%" cy="36%" r="72%" fx="38%" fy="30%">
+      {stops.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+    </radialGradient>
+  );
+  return (
+    <defs>
+      {dome(ids.muscle, [[0, '#55555f'], [0.55, '#3c3c44'], [1, '#24242a']])}
+      {dome(ids.muscleFar, [[0, '#3f3f47'], [0.6, '#2e2e35'], [1, '#1e1e23']])}
+      {dome(ids.red, [[0, '#ff8a7e'], [0.5, '#ff453a'], [1, '#a81f17']])}
+      {dome(ids.skin, [[0, '#3a3a42'], [0.6, '#2b2b31'], [1, '#1c1c21']])}
+      {dome(ids.skinFar, [[0, '#2e2e35'], [1, '#18181c']])}
+      {dome(ids.head, [[0, '#4a4a53'], [0.6, '#33333a'], [1, '#202025']])}
+      <filter id={ids.shadow} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter>
+    </defs>
+  );
 }
 
 function Muscle({ d, level, far }: { d: string; level?: Level; far?: boolean }) {
+  const g = useContext(PaintCtx)!;
   return (
     <g>
-      <path d={d} fill={far ? C.far : C.region} stroke={C.seam} strokeWidth={SEAM} strokeLinejoin="round" />
-      {level && <path d={d} fill={C.red} fillOpacity={(level === 'p' ? 1 : ANATOMY.assistOpacity) * (far ? 0.8 : 1)} stroke={C.seam} strokeWidth={SEAM} strokeLinejoin="round" />}
+      <path d={d} fill={`url(#${far ? g.muscleFar : g.muscle})`} stroke={C.seam} strokeWidth={SEAM} strokeLinejoin="round" />
+      {level && <path d={d} fill={`url(#${g.red})`} fillOpacity={(level === 'p' ? 1 : ANATOMY.assistOpacity + 0.1) * (far ? 0.8 : 1)} stroke={C.seam} strokeWidth={SEAM} strokeLinejoin="round" />}
     </g>
   );
 }
-/** Silhouette piece: base colour, no outline, so joints, hands, feet and head blend into one body like the map. */
+/** Skin between muscles (joints, hands, feet): shaded, no outline, so the body reads as one form. */
 function Skin({ d, far }: { d: string; far?: boolean }) {
-  return <path d={d} fill={far ? C.farBase : C.base} />;
+  const g = useContext(PaintCtx)!;
+  return <path d={d} fill={`url(#${far ? g.skinFar : g.skin})`} />;
+}
+/** Soft contact shadow cast by a near limb onto the body behind it. */
+function Shadow({ d }: { d: string }) {
+  const g = useContext(PaintCtx)!;
+  return <path d={d} fill="#000" opacity={0.45} filter={`url(#${g.shadow})`} transform="translate(1.2 1.8)" />;
 }
 
 // ---------- side view ----------
 function SideFigure({ pose, m, ghost }: { pose: SidePose; m: (id: MuscleId) => Level; ghost?: boolean }) {
   const j = solveSide(pose);
+  const g = useContext(PaintCtx)!;
   const arm = (s: Vec, e: Vec, w: Vec, h: Vec, far: boolean) => {
     const F = frontN(s, e), Fa = frontN(e, w);
+    const outline = [contour(s, e, P.upperArm, F), contour(e, w, P.forearm, Fa), contour(w, h, P.hand, frontN(w, h))];
     return {
-      skin: <g><Skin d={capsule(s, e, 7, 5.4)} far={far} /><Skin d={capsule(e, w, 5.2, 3.6)} far={far} /><Skin d={capsule(w, h, 3.6, 2.8)} far={far} /></g>,
-      muscles: (
+      outline,
+      body: (
         <g>
-          <Muscle d={leaf(s, e, 7, 5.4, F, 0.28, 0.95, -0.12, 0.98)} level={m('biceps')} far={far} />
-          <Muscle d={leaf(s, e, 7, 5.4, F, 0.26, 0.95, -0.98, -0.16)} level={m('triceps')} far={far} />
-          <Muscle d={leaf(e, w, 5.2, 3.6, Fa, 0.02, 0.86, -0.98, 0.98)} level={m('forearms')} far={far} />
-          <Muscle d={leaf(s, e, 8.6, 6.8, F, -0.2, 0.42, -1, 1)} level={m('shoulders')} far={far} />
+          {outline.map((d, i) => <Skin key={i} d={d} far={far} />)}
+          <Muscle d={muscleShape(s, e, P.upperArm, F, 0.26, 0.94, -0.08, 0.96)} level={m('biceps')} far={far} />
+          <Muscle d={muscleShape(s, e, P.upperArm, F, 0.22, 0.92, -0.96, -0.14)} level={m('triceps')} far={far} />
+          <Muscle d={muscleShape(e, w, P.forearm, Fa, 0.02, 0.84, -0.94, 0.94)} level={m('forearms')} far={far} />
+          <Muscle d={muscleShape(s, e, P.upperArm, F, -0.16, 0.42, -1.02, 1.02)} level={m('shoulders')} far={far} />
         </g>
       ),
     };
   };
   const leg = (h: Vec, k: Vec, a: Vec, t: Vec, far: boolean) => {
     const F = frontN(h, k), Fs = frontN(k, a);
+    const outline = [contour(h, k, P.thigh, F), contour(k, a, P.shin, Fs), contour(a, t, P.foot, frontN(a, t))];
     return {
-      skin: <g><Skin d={capsule(h, k, 9.6, 6.6)} far={far} /><Skin d={capsule(k, a, 6.6, 4)} far={far} /><Skin d={capsule(a, t, 3.8, 2.8)} far={far} /></g>,
-      muscles: (
+      outline,
+      body: (
         <g>
-          <Muscle d={leaf(h, k, 9.6, 6.6, F, 0.04, 0.94, -0.3, 0.99)} level={m('quads')} far={far} />
-          <Muscle d={leaf(h, k, 9.6, 6.6, F, 0.1, 0.92, -0.99, -0.34)} level={m('hamstrings')} far={far} />
-          {m('adductors') && <Muscle d={leaf(h, k, 9.6, 6.6, F, 0.18, 0.62, -0.4, -0.04)} level={m('adductors')} far={far} />}
-          <Muscle d={leaf(k, a, 6.6, 4, Fs, 0.03, 0.68, -1, 0.3)} level={m('calves')} far={far} />
-          <Muscle d={leaf(k, a, 6.6, 4, Fs, 0.1, 0.86, 0.34, 0.96)} far={far} />
+          {outline.map((d, i) => <Skin key={i} d={d} far={far} />)}
+          <Muscle d={muscleShape(h, k, P.thigh, F, 0.04, 0.94, -0.26, 0.98)} level={m('quads')} far={far} />
+          <Muscle d={muscleShape(h, k, P.thigh, F, 0.08, 0.9, -0.98, -0.32)} level={m('hamstrings')} far={far} />
+          {/* Glute wraps from the lower back over the top of the thigh, so it moves with the hip. */}
+          <Muscle d={muscleShape(h, k, P.thigh, F, -0.3, 0.3, -1.12, -0.08)} level={m('glutes')} far={far} />
+          {m('adductors') && <Muscle d={muscleShape(h, k, P.thigh, F, 0.16, 0.62, -0.42, -0.04)} level={m('adductors')} far={far} />}
+          <Muscle d={muscleShape(k, a, P.shin, Fs, 0.04, 0.7, -1, 0.24)} level={m('calves')} far={far} />
+          <Muscle d={muscleShape(k, a, P.shin, Fs, 0.08, 0.86, 0.3, 0.94)} far={far} />
         </g>
       ),
     };
   };
   const sh = j.shoulder, hp = j.hip;
   const T = frontN(sh, hp); // torso front
-  const tor = (t0: number, t1: number, u0: number, u1: number) => leaf(sh, hp, 12.5, 10.5, T, t0, t1, u0, u1);
+  const tor = (t0: number, t1: number, u0: number, u1: number) => muscleShape(sh, hp, P.torso, T, t0, t1, u0, u1);
   const absSeam = (tt: number) => {
-    const c = lerpV(sh, hp, tt), r = 12.5 - 2 * tt;
-    return `M${f(c[0] + T[0] * r * 0.62)},${f(c[1] + T[1] * r * 0.62)} L${f(c[0] + T[0] * r * 0.9)},${f(c[1] + T[1] * r * 0.9)}`;
+    const a = onBody(sh, hp, P.torso, T, tt, 0.62), b = onBody(sh, hp, P.torso, T, tt, 0.92);
+    return `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`;
   };
-  const glute: Vec = [hp[0] - T[0] * 6.5, hp[1] - T[1] * 6.5];
   const headRot = (Math.atan2(sh[1] - j.head[1], sh[0] - j.head[0]) * 180) / Math.PI - 90;
   const farLeg = leg(hp, j.knee2, j.ankle2, j.toe2, true);
   const farArm = arm(sh, j.elbow2, j.wrist2, [j.wrist2[0] + j.hand[0] - j.wrist[0], j.wrist2[1] + j.hand[1] - j.wrist[1]], true);
@@ -111,21 +199,22 @@ function SideFigure({ pose, m, ghost }: { pose: SidePose; m: (id: MuscleId) => L
   const nearArm = arm(sh, j.elbow, j.wrist, j.hand, false);
   return (
     <g opacity={ghost ? 0.28 : 1}>
-      {farLeg.skin}{farLeg.muscles}
-      {farArm.skin}{farArm.muscles}
-      <Skin d={capsule(sh, j.head, 4.4, 4.4)} />
-      <ellipse cx={j.head[0]} cy={j.head[1]} rx={8.4} ry={10} transform={`rotate(${f(headRot)} ${f(j.head[0])} ${f(j.head[1])})`} fill={C.base} />
-      <Skin d={capsule(sh, hp, 12.5, 10.5)} />
-      <Muscle d={tor(-0.06, 0.24, -0.96, -0.18)} level={m('back')} /> {/* trapezius */}
-      <Muscle d={tor(0.16, 0.84, -0.99, -0.2)} level={m('back')} /> {/* lats */}
-      <Muscle d={tor(0.03, 0.44, -0.16, 0.99)} level={m('chest')} /> {/* pectoral */}
-      <Muscle d={tor(0.44, 0.96, -0.16, 0.5)} level={m('abs')} /> {/* obliques */}
-      <Muscle d={tor(0.42, 0.98, 0.54, 0.99)} level={m('abs')} /> {/* abs */}
+      {farLeg.body}
+      {farArm.body}
+      <Skin d={contour(sh, j.head, P.neck, frontN(sh, j.head))} />
+      <ellipse cx={j.head[0]} cy={j.head[1]} rx={8.4} ry={10} transform={`rotate(${f(headRot)} ${f(j.head[0])} ${f(j.head[1])})`} fill={`url(#${g.head})`} />
+      <Skin d={contour(sh, hp, P.torso, T)} />
+      <Muscle d={tor(-0.06, 0.26, -0.96, -0.16)} level={m('back')} /> {/* trapezius */}
+      <Muscle d={tor(0.18, 0.84, -0.99, -0.18)} level={m('back')} /> {/* lats */}
+      <Muscle d={tor(0.03, 0.46, -0.14, 0.99)} level={m('chest')} /> {/* pectoral */}
+      <Muscle d={tor(0.44, 0.96, -0.14, 0.52)} level={m('abs')} /> {/* obliques */}
+      <Muscle d={tor(0.42, 0.98, 0.56, 0.99)} level={m('abs')} /> {/* abs */}
       {[0.58, 0.7, 0.82].map((tt) => <path key={tt} d={absSeam(tt)} stroke={C.seam} strokeWidth={SEAM} />)}
-      <Muscle d={`M${f(glute[0] - 8.4)},${f(glute[1])} a8.4,9 0 1,0 16.8,0 a8.4,9 0 1,0 -16.8,0 Z`} level={m('glutes')} />
       {m('abductors') && <Muscle d={`M${f(hp[0] - 4.6)},${f(hp[1])} a4.6,5 0 1,0 9.2,0 a4.6,5 0 1,0 -9.2,0 Z`} level={m('abductors')} />}
-      {nearLeg.skin}{nearLeg.muscles}
-      {nearArm.skin}{nearArm.muscles}
+      {!ghost && nearLeg.outline.slice(0, 2).map((d, i) => <Shadow key={`sl${i}`} d={d} />)}
+      {nearLeg.body}
+      {!ghost && nearArm.outline.slice(0, 2).map((d, i) => <Shadow key={`sa${i}`} d={d} />)}
+      {nearArm.body}
     </g>
   );
 }
@@ -138,42 +227,44 @@ const MAP_TORSO_HALF = 'M100,46 L109,47 C110,52 110,54 111,56 C115,61 122,63 130
 
 function FrontFigure({ pose, m, ghost }: { pose: FrontPose; m: (id: MuscleId) => Level; ghost?: boolean }) {
   const j = solveFront(pose);
+  const g = useContext(PaintCtx)!;
   const [cx] = j.hipC, sy = j.shoulderC[1];
-  // Across-limb direction pointing towards the body's midline.
+  // Across-limb direction pointing towards the body's midline; front-view limbs are symmetric, so use the larger side.
   const inward = (p1: Vec, p2: Vec): Vec => { const n = unitNormal(p1, p2); return (cx - p1[0]) * n[0] > 0 ? n : neg(n); };
+  const sym = (pr: Profile): Profile => ({ rf: (t) => Math.max(pr.rf(t), pr.rb(t)), rb: (t) => Math.max(pr.rf(t), pr.rb(t)) });
   const arm = (s: Vec, e: Vec, w: Vec) => {
-    const I = inward(s, e), Ia = inward(e, w);
+    const I = inward(s, e), Ia = inward(e, w), ua = sym(P.upperArm), fa = sym(P.forearm);
     return (
       <g>
-        <Skin d={capsule(s, e, 7, 5.6)} /><Skin d={capsule(e, w, 5.4, 3.6)} />
-        <Muscle d={leaf(s, e, 7, 5.6, I, 0.28, 0.95, -0.5, 0.98)} level={m('biceps')} />
-        <Muscle d={leaf(s, e, 7, 5.6, I, 0.3, 0.92, -0.99, -0.54)} level={m('triceps')} />
-        <Muscle d={leaf(e, w, 5.4, 3.6, Ia, 0.02, 0.86, -0.98, 0.98)} level={m('forearms')} />
-        <Muscle d={leaf(s, e, 8.6, 7, I, -0.22, 0.4, -1, 1)} level={m('shoulders')} />
+        <Shadow d={contour(s, e, ua, I)} />
+        <Skin d={contour(s, e, ua, I)} /><Skin d={contour(e, w, fa, Ia)} />
+        <Muscle d={muscleShape(s, e, ua, I, 0.26, 0.95, -0.5, 0.98)} level={m('biceps')} />
+        <Muscle d={muscleShape(s, e, ua, I, 0.28, 0.92, -0.99, -0.54)} level={m('triceps')} />
+        <Muscle d={muscleShape(e, w, fa, Ia, 0.02, 0.86, -0.96, 0.96)} level={m('forearms')} />
+        <Muscle d={muscleShape(s, e, ua, I, -0.18, 0.42, -1.02, 1.02)} level={m('shoulders')} />
       </g>
     );
   };
   const leg = (h: Vec, k: Vec, a: Vec, footDx: number) => {
-    const r2 = pose.leg.seated ? 8.8 : 6.8;
-    const I = inward(h, k), Is = inward(k, a);
+    const I = inward(h, k), Is = inward(k, a), th = sym(P.thigh), shn = sym(P.shin);
     return (
       <g>
-        <Skin d={capsule(h, k, 9.8, r2)} /><Skin d={capsule(k, a, 6.6, 4)} /><Skin d={capsule(a, [a[0] + footDx, a[1] + 2], 3.6, 2.8)} />
-        <Muscle d={leaf(h, k, 9.8, r2, I, 0.04, 0.92, -0.99, 0.34)} level={m('quads')} />
-        <Muscle d={leaf(h, k, 9.8, r2, I, 0.06, 0.72, 0.38, 0.99)} level={m('adductors')} />
-        <Muscle d={leaf(h, k, 9.8, r2, I, 0.58, 0.95, 0.1, 0.7)} level={m('quads')} /> {/* vastus medialis */}
-        <Muscle d={leaf(k, a, 6.6, 4, Is, 0.06, 0.66, -0.98, -0.04)} level={m('calves')} />
-        <Muscle d={leaf(k, a, 6.6, 4, Is, 0.06, 0.6, 0.04, 0.98)} level={m('calves')} />
+        <Skin d={contour(h, k, th, I)} /><Skin d={contour(k, a, shn, Is)} /><Skin d={contour(a, [a[0] + footDx, a[1] + 2], P.foot, inward(a, [a[0] + footDx, a[1] + 2]))} />
+        <Muscle d={muscleShape(h, k, th, I, 0.04, 0.92, -0.99, 0.34)} level={m('quads')} />
+        <Muscle d={muscleShape(h, k, th, I, 0.06, 0.72, 0.38, 0.99)} level={m('adductors')} />
+        <Muscle d={muscleShape(h, k, th, I, 0.58, 0.95, 0.1, 0.7)} level={m('quads')} /> {/* vastus medialis */}
+        <Muscle d={muscleShape(k, a, shn, Is, 0.05, 0.68, -0.99, -0.04)} level={m('calves')} />
+        <Muscle d={muscleShape(k, a, shn, Is, 0.05, 0.62, 0.04, 0.99)} level={m('calves')} />
       </g>
     );
   };
   const half = (mirror: boolean) => (
     <g transform={mirror ? 'matrix(-1 0 0 1 200 0)' : undefined}>
-      <path d={MAP_TORSO_HALF} fill={C.base} />
+      <path d={MAP_TORSO_HALF} fill={`url(#${g.skin})`} />
       {FRONT.filter((r) => MAP_TORSO_GROUPS.includes(r.group)).map((r, i) => (
         <g key={i}>
-          <path d={r.d} fill={C.region} stroke={C.seam} strokeWidth={1.1} strokeLinejoin="round" />
-          {m(r.group) && <path d={r.d} fill={C.red} fillOpacity={m(r.group) === 'p' ? 1 : ANATOMY.assistOpacity} stroke={C.seam} strokeWidth={1.1} strokeLinejoin="round" />}
+          <path d={r.d} fill={`url(#${g.muscle})`} stroke={C.seam} strokeWidth={1.1} strokeLinejoin="round" />
+          {m(r.group) && <path d={r.d} fill={`url(#${g.red})`} fillOpacity={m(r.group) === 'p' ? 1 : ANATOMY.assistOpacity + 0.1} stroke={C.seam} strokeWidth={1.1} strokeLinejoin="round" />}
         </g>
       ))}
       {FRONT_LINES.slice(0, 3).map((d) => <path key={d} d={d} fill="none" stroke={C.seam} strokeWidth={0.9} />)}
@@ -186,7 +277,7 @@ function FrontFigure({ pose, m, ghost }: { pose: FrontPose; m: (id: MuscleId) =>
       {leg(j.hL, j.kL, j.aL, -8)}
       {leg(j.hR, j.kR, j.aR, 8)}
       <g transform={mapToRig}>
-        <path d={HEAD} fill={C.base} />
+        <path d={HEAD} fill={`url(#${g.head})`} />
         {half(false)}
         {half(true)}
       </g>
@@ -333,13 +424,20 @@ export function ExerciseAnimation({ exercise, play = true, compact = false, clas
     return () => cancelAnimationFrame(raf);
   }, [spec, animate]);
   const viewBox = useMemo(() => (spec ? fitViewBox(spec, compact) : ANIM_VIEWBOX), [spec, compact]);
+  const uid = useId().replace(/:/g, '');
+  const paint = useMemo<Paint>(() => ({
+    muscle: `${uid}m`, muscleFar: `${uid}mf`, red: `${uid}r`, skin: `${uid}s`, skinFar: `${uid}sf`, head: `${uid}h`, shadow: `${uid}sh`,
+  }), [uid]);
   if (!spec) return null;
   const levels = new Map<MuscleId, Level>([...exercise.secondary.map((id) => [id, 's'] as [MuscleId, Level]), [exercise.primary, 'p']]);
   const m = (id: MuscleId) => levels.get(id);
   return (
     <svg viewBox={viewBox} className={className} role="img" aria-label={`${exercise.name}: ${animate ? 'animated demonstration' : 'movement diagram, start to finish'}`}>
+      <PaintDefs ids={paint} />
       <line x1={-200} y1={FLOOR_Y + 0.5} x2={420} y2={FLOOR_Y + 0.5} stroke={C.floor} strokeWidth={1.5} />
-      <Scene spec={spec} t={animate ? t : 1} m={m} ghostT={animate || compact ? undefined : 0} />
+      <PaintCtx.Provider value={paint}>
+        <Scene spec={spec} t={animate ? t : 1} m={m} ghostT={animate || compact ? undefined : 0} />
+      </PaintCtx.Provider>
     </svg>
   );
 }

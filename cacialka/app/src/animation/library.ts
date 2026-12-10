@@ -115,9 +115,9 @@ export const ANIMATIONS: Record<string, AnimSpec> = {
     { hip: [100, 82], torso: -90, arm: hang, leg: standLeg },
   ], [{ kind: 'barbell', at: 'wrist' }]),
   hyperextension: side([
-    // Arms crossed over the chest: angles follow the torso (torso + 150° / torso − 30°).
-    { hip: [96, 92], torso: -45, arm: ang(105, -75), leg: ang(135, 135), foot: 45 },
-    { hip: [96, 92], torso: 72, arm: ang(222, 42), leg: ang(135, 135), foot: 45 },
+    // Hands behind the head, elbows out: reads clearly in every torso angle.
+    { hip: [96, 92], torso: -45, arm: to({ joint: 'head', dx: -3, dy: -3 }, -1), leg: ang(135, 135), foot: 45 },
+    { hip: [96, 92], torso: 72, arm: to({ joint: 'head', dx: -3, dy: -3 }, -1), leg: ang(135, 135), foot: 45 },
   ], [{ kind: 'rail', from: [36, 156], to: [104, 102] }, { kind: 'pad', from: [92, 104], to: [104, 92] }, { kind: 'roller', at: 'ankle', dx: -6, dy: 4 }]),
 
   // ===== Shoulders =====
