@@ -7,10 +7,10 @@ import { MUSCLE_LABEL } from '../db/types';
  * Regions sit on a full-body silhouette; dark strokes between them read as muscle separations.
  */
 type View = 'front' | 'back';
-interface Region { group: MuscleId; d: string }
+export interface Region { group: MuscleId; d: string }
 
 // ~1/8.5 of body height and ~1/3 of shoulder width: realistic athletic proportions.
-const HEAD = 'M100,1 C111,1 118,9 118,21 C118,32 113,42 106,45.5 C103,47 97,47 94,45.5 C87,42 82,32 82,21 C82,9 89,1 100,1 Z';
+export const HEAD = 'M100,1 C111,1 118,9 118,21 C118,32 113,42 106,45.5 C103,47 97,47 94,45.5 C87,42 82,32 82,21 C82,9 89,1 100,1 Z';
 const SILHOUETTE_HALF =
   'M100,40 L109,41 C109.5,47 110,52 111,56 C115,61 121,63 130,64 C146,65 156,75 157,92 C159,104 161,116 161,128 ' +
   'C162,141 163,151 164,160 C168,176 169,196 166,214 C168,224 168,238 162,246 C158,250 153,248 152,240 ' +
@@ -24,7 +24,7 @@ const DELTOID = 'M129,65 C144,64 155,73 156,90 C157,100 155,108 152,113 C146,104
 const FOREARM = 'M145,163 C153,158 162,163 165,174 C168,188 167,201 164,212 L153,212 C150,199 147,186 145,175 Z';
 const UPPER_ARM = 'M138,104 C147,104 154,111 157,123 C159,135 158,147 154,157 C148,157 144,151 141,142 C138,131 136,116 138,104 Z';
 
-const FRONT: Region[] = [
+export const FRONT: Region[] = [
   { group: 'forearms', d: FOREARM },
   { group: 'biceps', d: UPPER_ARM },
   { group: 'shoulders', d: DELTOID },
@@ -39,7 +39,7 @@ const FRONT: Region[] = [
   { group: 'calves', d: 'M111,318 C116,312 122,314 124,322 C125,338 123,354 118,366 C114,362 111,350 110,338 C110,330 110,322 111,318 Z' },
   { group: 'calves', d: 'M126,320 C131,320 134,330 133,344 C132,356 129,366 126,372 C125,356 125,336 126,320 Z' },
 ];
-const FRONT_LINES = ['M101,129 L116,128', 'M101,147 L116,146', 'M101,165 L115,164', 'M124,212 C126,236 126,260 122,286'];
+export const FRONT_LINES = ['M101,129 L116,128', 'M101,147 L116,146', 'M101,165 L115,164', 'M124,212 C126,236 126,260 122,286'];
 
 const BACK: Region[] = [
   { group: 'forearms', d: FOREARM },

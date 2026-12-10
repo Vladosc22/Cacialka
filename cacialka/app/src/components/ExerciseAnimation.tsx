@@ -2,17 +2,20 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Exercise, MuscleId } from '../db/types';
 import { ANIMATIONS, type AnimSpec, type Equip } from '../animation/library';
 import { lerpPose, repPhase, solveFront, solveSide, type FrontPose, type SidePose, type Vec } from '../animation/rig';
+import { FRONT, FRONT_LINES, HEAD } from './Body';
 
+// Same palette and line work as the "Muscles this week" anatomy map (Body.tsx, HEAT).
 const C = {
-  body: '#c9c9cf', far: '#8f8f97', line: '#0b0b0d',
-  primary: '#ff453a', secondary: '#f4a39c',
-  metal: '#6b6b73', plate: '#2a2a2f', rim: '#8e8e96', pad: '#3a3a42', floor: '#2e2e35', cable: '#9a9aa3',
+  base: '#2a2a30', region: '#3a3a42', line: '#18181c',
+  farBase: '#222227', farRegion: '#303037',
+  primary: '#ff4d3f', secondary: '#b8443d',
+  metal: '#8e8e96', plate: '#18181c', rim: '#9a9aa3', pad: '#26262c', padEdge: '#4a4a53', floor: '#2e2e35', cable: '#7a7a83',
 };
 export const ANIM_VIEWBOX = '-10 -40 230 204';
 const FLOOR_Y = 160;
 
 type Level = 'p' | 's' | undefined;
-const colorOf = (l: Level) => (l === 'p' ? C.primary : l === 's' ? C.secondary : undefined);
+const regionFill = (l: Level, far = false) => (l === 'p' ? C.primary : l === 's' ? C.secondary : far ? C.farRegion : C.region);
 
 // ---------- geometry ----------
 const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1]];
@@ -31,28 +34,35 @@ function capsule(p1: Vec, p2: Vec, r1: number, r2: number) {
   return `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])} A${r2},${r2} 0 0 0 ${f(c[0])},${f(c[1])} L${f(d[0])},${f(d[1])} A${r1},${r1} 0 0 0 ${f(a[0])},${f(a[1])} Z`;
 }
 
-/** One side of a capsule between fractions t0..t1, on the side given by `normal` (unit vector). */
-function half(p1: Vec, p2: Vec, r1: number, r2: number, normal: Vec, t0 = 0.08, t1 = 0.94) {
-  const q0 = lerpV(p1, p2, t0), q1 = lerpV(p2, p1, 1 - t1);
-  const ra = (r1 + (r2 - r1) * t0) * 0.9, rb = (r1 + (r2 - r1) * t1) * 0.9;
-  const pts: Vec[] = [q0, [q0[0] + normal[0] * ra, q0[1] + normal[1] * ra], [q1[0] + normal[0] * rb, q1[1] + normal[1] * rb], q1];
-  return `M${pts.map((p) => `${f(p[0])},${f(p[1])}`).join(' L')} Z`;
+/** A muscle region on one side of a segment between fractions t0..t1: a belly that hugs the segment's edge. */
+function belly(p1: Vec, p2: Vec, r1: number, r2: number, normal: Vec, t0 = 0.1, t1 = 0.92) {
+  const q0 = lerpV(p1, p2, t0), q1 = lerpV(p1, p2, t1), qm = lerpV(p1, p2, (t0 + t1) / 2);
+  const ra = (r1 + (r2 - r1) * t0) * 0.86, rb = (r1 + (r2 - r1) * t1) * 0.86, rm = (r1 + (r2 - r1) * (t0 + t1) / 2) * 0.95;
+  const o = (p: Vec, r: number): Vec => [p[0] + normal[0] * r, p[1] + normal[1] * r];
+  const [a, b, m] = [o(q0, ra), o(q1, rb), o(qm, rm * 1.05)];
+  const mid = lerpV(q0, q1, 0.5);
+  return `M${f(q0[0])},${f(q0[1])} L${f(a[0])},${f(a[1])} Q${f(2 * m[0] - (a[0] + b[0]) / 2)},${f(2 * m[1] - (a[1] + b[1]) / 2)} ${f(b[0])},${f(b[1])} L${f(q1[0])},${f(q1[1])} Q${f(mid[0])},${f(mid[1])} ${f(q0[0])},${f(q0[1])} Z`;
 }
 
 /** Front of a body segment, for a figure facing right (chest, biceps, quads side). */
 const frontN = (p1: Vec, p2: Vec): Vec => { const n = unitNormal(p1, p2); return [-n[0], -n[1]]; };
 const backN = (p1: Vec, p2: Vec): Vec => unitNormal(p1, p2);
 
-function Seg({ p1, p2, r1, r2, fill }: { p1: Vec; p2: Vec; r1: number; r2: number; fill: string }) {
-  return <path d={capsule(p1, p2, r1, r2)} fill={fill} stroke={C.line} strokeWidth={1.1} strokeLinejoin="round" />;
+/** A body segment drawn like the anatomy map: dark base with muscle regions separated by thin dark lines. */
+function Part({ p1, p2, r1, r2, far, front, back, frontT = [0.1, 0.92], backT = [0.1, 0.92] }: {
+  p1: Vec; p2: Vec; r1: number; r2: number; far?: boolean;
+  front?: { level: Level } | null; back?: { level: Level } | null; frontT?: [number, number]; backT?: [number, number];
+}) {
+  return (
+    <g>
+      <path d={capsule(p1, p2, r1, r2)} fill={far ? C.farBase : C.base} stroke={C.line} strokeWidth={1.1} strokeLinejoin="round" />
+      {front !== null && front !== undefined && <path d={belly(p1, p2, r1, r2, frontN(p1, p2), ...frontT)} fill={regionFill(front.level, far)} stroke={C.line} strokeWidth={0.9} strokeLinejoin="round" opacity={far && front.level ? 0.75 : 1} />}
+      {back !== null && back !== undefined && <path d={belly(p1, p2, r1, r2, backN(p1, p2), ...backT)} fill={regionFill(back.level, far)} stroke={C.line} strokeWidth={0.9} strokeLinejoin="round" opacity={far && back.level ? 0.75 : 1} />}
+    </g>
+  );
 }
-function Mark({ d, level, far }: { d: string; level: Level; far?: boolean }) {
-  const fill = colorOf(level);
-  return fill ? <path d={d} fill={fill} opacity={far ? 0.75 : 1} /> : null;
-}
-function Dot({ at, r, level, far }: { at: Vec; r: number; level: Level; far?: boolean }) {
-  const fill = colorOf(level);
-  return fill ? <circle cx={at[0]} cy={at[1]} r={r} fill={fill} stroke={C.line} strokeWidth={0.8} opacity={far ? 0.75 : 1} /> : null;
+function Cap({ at, r, level, far }: { at: Vec; r: number; level: Level; far?: boolean }) {
+  return <circle cx={at[0]} cy={at[1]} r={r} fill={regionFill(level, far)} stroke={C.line} strokeWidth={0.9} opacity={far && level ? 0.75 : 1} />;
 }
 
 // ---------- side view ----------
@@ -60,91 +70,104 @@ function SideFigure({ pose, m, ghost }: { pose: SidePose; m: (id: MuscleId) => L
   const j = solveSide(pose);
   const arm = (s: Vec, e: Vec, w: Vec, h: Vec, far: boolean) => (
     <g>
-      <Seg p1={s} p2={e} r1={6.2} r2={4.8} fill={far ? C.far : C.body} />
-      <Mark d={half(s, e, 6.2, 4.8, frontN(s, e), 0.15, 0.95)} level={m('biceps')} far={far} />
-      <Mark d={half(s, e, 6.2, 4.8, backN(s, e), 0.15, 0.95)} level={m('triceps')} far={far} />
-      <Seg p1={e} p2={w} r1={4.6} r2={3.4} fill={far ? C.far : C.body} />
-      <Mark d={half(e, w, 4.6, 3.4, frontN(e, w), 0.05, 0.85)} level={m('forearms')} far={far} />
-      <Mark d={half(e, w, 4.6, 3.4, backN(e, w), 0.05, 0.85)} level={m('forearms')} far={far} />
-      <Seg p1={w} p2={h} r1={3.2} r2={2.6} fill={far ? C.far : C.body} />
-      <Dot at={s} r={7.4} level={m('shoulders')} far={far} />
+      <Part p1={s} p2={e} r1={6.4} r2={5} far={far} front={{ level: m('biceps') }} back={{ level: m('triceps') }} frontT={[0.18, 0.9]} backT={[0.18, 0.9]} />
+      <Part p1={e} p2={w} r1={4.8} r2={3.4} far={far} front={{ level: m('forearms') }} back={{ level: m('forearms') }} frontT={[0.1, 0.78]} backT={[0.1, 0.78]} />
+      <Part p1={w} p2={h} r1={3.2} r2={2.6} far={far} />
+      <Cap at={s} r={7.6} level={m('shoulders')} far={far} />
     </g>
   );
   const leg = (h: Vec, k: Vec, a: Vec, t: Vec, far: boolean) => (
     <g>
-      <Seg p1={h} p2={k} r1={8.6} r2={6} fill={far ? C.far : C.body} />
-      <Mark d={half(h, k, 8.6, 6, frontN(h, k))} level={m('quads')} far={far} />
-      <Mark d={half(h, k, 8.6, 6, backN(h, k))} level={m('hamstrings')} far={far} />
-      {m('adductors') && <path d={capsule(lerpV(h, k, 0.15), lerpV(h, k, 0.7), 3, 2.4)} fill={colorOf(m('adductors'))} opacity={far ? 0.75 : 1} />}
-      <Seg p1={k} p2={a} r1={6.2} r2={3.8} fill={far ? C.far : C.body} />
-      <Mark d={half(k, a, 6.2, 3.8, backN(k, a), 0.06, 0.7)} level={m('calves')} far={far} />
-      <Seg p1={a} p2={t} r1={3.6} r2={2.6} fill={far ? C.far : C.body} />
+      <Part p1={h} p2={k} r1={8.8} r2={6.2} far={far} front={{ level: m('quads') }} back={{ level: m('hamstrings') }} frontT={[0.12, 0.9]} backT={[0.14, 0.88]} />
+      {m('adductors') && <path d={capsule(lerpV(h, k, 0.18), lerpV(h, k, 0.66), 2.6, 2)} fill={regionFill(m('adductors'), far)} stroke={C.line} strokeWidth={0.8} />}
+      <Part p1={k} p2={a} r1={6.2} r2={3.8} far={far} front={{ level: undefined }} back={{ level: m('calves') }} frontT={[0.12, 0.85]} backT={[0.08, 0.66]} />
+      <Part p1={a} p2={t} r1={3.6} r2={2.6} far={far} />
     </g>
   );
-  const torsoBack = backN(j.shoulder, j.hip);
+  const sh = j.shoulder, hp = j.hip;
+  const torsoBack = backN(sh, hp), torsoFront = frontN(sh, hp);
+  const absLine = (tt: number) => {
+    const c = lerpV(sh, hp, tt), r = 12 + (10 - 12) * tt;
+    return `M${f(c[0] + torsoFront[0] * r * 0.15)},${f(c[1] + torsoFront[1] * r * 0.15)} L${f(c[0] + torsoFront[0] * r * 0.8)},${f(c[1] + torsoFront[1] * r * 0.8)}`;
+  };
   return (
     <g opacity={ghost ? 0.28 : 1}>
-      {leg(j.hip, j.knee2, j.ankle2, j.toe2, true)}
-      {arm(j.shoulder, j.elbow2, j.wrist2, add2(j.wrist2, sub(j.hand, j.wrist)), true)}
-      <path d={capsule(j.shoulder, j.head, 3.8, 3.8)} fill={C.body} stroke={C.line} strokeWidth={1.1} />
-      <circle cx={j.head[0]} cy={j.head[1]} r={9} fill={C.body} stroke={C.line} strokeWidth={1.1} />
-      <Seg p1={j.shoulder} p2={j.hip} r1={12} r2={10} fill={C.body} />
-      <Mark d={half(j.shoulder, j.hip, 12, 10, frontN(j.shoulder, j.hip), 0.06, 0.42)} level={m('chest')} />
-      <Mark d={half(j.shoulder, j.hip, 12, 10, frontN(j.shoulder, j.hip), 0.47, 0.95)} level={m('abs')} />
-      <Mark d={half(j.shoulder, j.hip, 12, 10, torsoBack, 0.04, 0.86)} level={m('back')} />
-      <Dot at={[j.hip[0] + torsoBack[0] * 6, j.hip[1] + torsoBack[1] * 6]} r={8} level={m('glutes')} />
-      <Dot at={j.hip} r={5.5} level={m('abductors')} />
-      {leg(j.hip, j.knee, j.ankle, j.toe, false)}
-      {arm(j.shoulder, j.elbow, j.wrist, j.hand, false)}
+      {leg(hp, j.knee2, j.ankle2, j.toe2, true)}
+      {arm(sh, j.elbow2, j.wrist2, add2(j.wrist2, sub(j.hand, j.wrist)), true)}
+      <path d={capsule(sh, j.head, 3.8, 3.8)} fill={C.base} stroke={C.line} strokeWidth={1.1} />
+      <circle cx={j.head[0]} cy={j.head[1]} r={9} fill={C.base} stroke={C.line} strokeWidth={1.1} />
+      <path d={capsule(sh, hp, 12, 10)} fill={C.base} stroke={C.line} strokeWidth={1.1} strokeLinejoin="round" />
+      <path d={belly(sh, hp, 12, 10, torsoFront, 0.08, 0.42)} fill={regionFill(m('chest'))} stroke={C.line} strokeWidth={0.9} />
+      <path d={belly(sh, hp, 12, 10, torsoFront, 0.47, 0.92)} fill={regionFill(m('abs'))} stroke={C.line} strokeWidth={0.9} />
+      {[0.6, 0.72, 0.84].map((tt) => <path key={tt} d={absLine(tt)} stroke={C.line} strokeWidth={0.8} />)}
+      <path d={belly(sh, hp, 12, 10, torsoBack, 0.06, 0.84)} fill={regionFill(m('back'))} stroke={C.line} strokeWidth={0.9} />
+      <Cap at={[hp[0] + torsoBack[0] * 5, hp[1] + torsoBack[1] * 5]} r={8.2} level={m('glutes')} />
+      {m('abductors') && <Cap at={hp} r={5.2} level={m('abductors')} />}
+      {leg(hp, j.knee, j.ankle, j.toe, false)}
+      {arm(sh, j.elbow, j.wrist, j.hand, false)}
     </g>
   );
 }
 const add2 = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1]];
 
 // ---------- front view ----------
+// The torso reuses the anatomy map's own front paths (Body.tsx), scaled onto the rig: same body as "Muscles this week".
+const MAP_SCALE = 0.368; // map shoulder line (y≈64) to hip joint (y≈200) = the rig's torso length
+const MAP_TORSO_GROUPS: MuscleId[] = ['back', 'chest', 'abs', 'abductors'];
+const MAP_TORSO_HALF = 'M100,46 L109,47 C110,52 110,54 111,56 C115,61 122,63 130,64 C134,72 135,92 134,112 C132,124 130,140 128,156 C127,166 128,176 132,188 C134,196 134,204 130,210 L100,216 Z';
+
 function FrontFigure({ pose, m, ghost }: { pose: FrontPose; m: (id: MuscleId) => Level; ghost?: boolean }) {
   const j = solveFront(pose);
-  const [cx] = j.hipC, sy = j.shoulderC[1], hy = j.hipC[1];
+  const [cx] = j.hipC, sy = j.shoulderC[1];
   const inward = (p1: Vec, p2: Vec): Vec => { const n = unitNormal(p1, p2); return (cx - p1[0]) * n[0] > 0 ? n : [-n[0], -n[1]]; };
   const outward = (p1: Vec, p2: Vec): Vec => { const n = inward(p1, p2); return [-n[0], -n[1]]; };
-  const limbPair = (s: Vec, e: Vec, w: Vec) => (
+  const arm = (s: Vec, e: Vec, w: Vec) => (
     <g>
-      <Seg p1={s} p2={e} r1={6.4} r2={5} fill={C.body} />
-      <Mark d={half(s, e, 6.4, 5, inward(s, e), 0.15, 0.95)} level={m('biceps')} />
-      <Mark d={half(s, e, 6.4, 5, outward(s, e), 0.15, 0.95)} level={m('triceps')} />
-      <Seg p1={e} p2={w} r1={4.6} r2={3.4} fill={C.body} />
-      <Mark d={capsule(lerpV(e, w, 0.1), lerpV(e, w, 0.85), 3.2, 2.4)} level={m('forearms')} />
-      <Dot at={s} r={7.6} level={m('shoulders')} />
+      <path d={capsule(s, e, 6.6, 5.2)} fill={C.base} stroke={C.line} strokeWidth={1.1} />
+      <path d={belly(s, e, 6.6, 5.2, inward(s, e), 0.18, 0.9)} fill={regionFill(m('biceps'))} stroke={C.line} strokeWidth={0.9} />
+      <path d={belly(s, e, 6.6, 5.2, outward(s, e), 0.18, 0.9)} fill={regionFill(m('triceps'))} stroke={C.line} strokeWidth={0.9} />
+      <path d={capsule(e, w, 5, 3.4)} fill={C.base} stroke={C.line} strokeWidth={1.1} />
+      <path d={belly(e, w, 5, 3.4, inward(e, w), 0.1, 0.8)} fill={regionFill(m('forearms'))} stroke={C.line} strokeWidth={0.9} />
+      <path d={belly(e, w, 5, 3.4, outward(e, w), 0.1, 0.8)} fill={regionFill(m('forearms'))} stroke={C.line} strokeWidth={0.9} />
+      <Cap at={s} r={7.8} level={m('shoulders')} />
     </g>
   );
-  const legPair = (h: Vec, k: Vec, a: Vec, footDx: number) => (
-    <g>
-      <Seg p1={h} p2={k} r1={pose.leg.seated ? 9 : 8.6} r2={pose.leg.seated ? 8 : 6} fill={C.body} />
-      <Mark d={half(h, k, 8.6, 6, outward(h, k), 0.1, 0.92)} level={m('quads') ?? m('abductors')} />
-      <Mark d={half(h, k, 8.6, 6, inward(h, k), 0.1, 0.92)} level={m('adductors') ?? m('quads')} />
-      <Seg p1={k} p2={a} r1={6} r2={3.8} fill={C.body} />
-      <Mark d={capsule(lerpV(k, a, 0.08), lerpV(k, a, 0.6), 4.2, 3.2)} level={m('calves')} />
-      <Seg p1={a} p2={[a[0] + footDx, a[1] + 2]} r1={3.4} r2={2.6} fill={C.body} />
+  const leg = (h: Vec, k: Vec, a: Vec, footDx: number) => {
+    const seated = pose.leg.seated;
+    return (
+      <g>
+        <path d={capsule(h, k, 9.2, seated ? 8.4 : 6.4)} fill={C.base} stroke={C.line} strokeWidth={1.1} />
+        <path d={belly(h, k, 9.2, seated ? 8.4 : 6.4, outward(h, k), 0.1, 0.9)} fill={regionFill(m('quads') ?? m('abductors'))} stroke={C.line} strokeWidth={0.9} />
+        <path d={belly(h, k, 9.2, seated ? 8.4 : 6.4, inward(h, k), 0.1, 0.78)} fill={regionFill(m('adductors') ?? m('quads'))} stroke={C.line} strokeWidth={0.9} />
+        <path d={capsule(k, a, 6.2, 3.8)} fill={C.base} stroke={C.line} strokeWidth={1.1} />
+        <path d={belly(k, a, 6.2, 3.8, outward(k, a), 0.08, 0.64)} fill={regionFill(m('calves'))} stroke={C.line} strokeWidth={0.9} />
+        <path d={belly(k, a, 6.2, 3.8, inward(k, a), 0.08, 0.64)} fill={regionFill(m('calves'))} stroke={C.line} strokeWidth={0.9} />
+        <path d={capsule(a, [a[0] + footDx, a[1] + 2], 3.4, 2.6)} fill={C.base} stroke={C.line} strokeWidth={1.1} />
+      </g>
+    );
+  };
+  const half = (mirror: boolean) => (
+    <g transform={mirror ? 'matrix(-1 0 0 1 200 0)' : undefined}>
+      <path d={MAP_TORSO_HALF} fill={C.base} />
+      {FRONT.filter((r) => MAP_TORSO_GROUPS.includes(r.group)).map((r, i) => (
+        <path key={i} d={r.d} fill={regionFill(m(r.group))} stroke={C.line} strokeWidth={1.1 / MAP_SCALE} strokeLinejoin="round" />
+      ))}
+      {FRONT_LINES.slice(0, 3).map((d) => <path key={d} d={d} fill="none" stroke={C.line} strokeWidth={0.9 / MAP_SCALE} />)}
     </g>
   );
-  const torso = `M${cx - 18},${sy + 2} L${cx + 18},${sy + 2} L${cx + 12},${hy - 6} L${cx + 13},${hy + 4} L${cx - 13},${hy + 4} L${cx - 12},${hy - 6} Z`;
+  // Map coordinates (centre x = 100, shoulder line y = 64) → rig coordinates.
+  const mapToRig = `translate(${f(cx - 100 * MAP_SCALE)} ${f(sy - 64 * MAP_SCALE)}) scale(${MAP_SCALE})`;
   return (
     <g opacity={ghost ? 0.28 : 1}>
-      {legPair(j.hL, j.kL, j.aL, -8)}
-      {legPair(j.hR, j.kR, j.aR, 8)}
-      <path d={torso} fill={C.body} stroke={C.line} strokeWidth={1.1} strokeLinejoin="round" />
-      {(['chest', 'abs', 'back', 'glutes', 'abductors'] as MuscleId[]).map((id) => {
-        const col = colorOf(m(id));
-        if (!col) return null;
-        if (id === 'chest') return <g key={id} fill={col}><ellipse cx={cx - 8} cy={sy + 11} rx={8} ry={6} /><ellipse cx={cx + 8} cy={sy + 11} rx={8} ry={6} /></g>;
-        if (id === 'abs') return <rect key={id} x={cx - 6} y={sy + 20} width={12} height={24} rx={3} fill={col} />;
-        if (id === 'back') return <g key={id} fill={col}><path d={`M${cx - 17},${sy + 6} L${cx - 12},${sy + 34} L${cx - 15},${sy + 8} Z`} /><path d={`M${cx + 17},${sy + 6} L${cx + 12},${sy + 34} L${cx + 15},${sy + 8} Z`} /></g>;
-        return <g key={id} fill={col}><circle cx={cx - 13} cy={hy} r={4.5} /><circle cx={cx + 13} cy={hy} r={4.5} /></g>;
-      })}
-      <path d={capsule(j.neck, j.head, 4, 4)} fill={C.body} stroke={C.line} strokeWidth={1.1} />
-      <circle cx={j.head[0]} cy={j.head[1]} r={9.5} fill={C.body} stroke={C.line} strokeWidth={1.1} />
-      {limbPair(j.sL, j.eL, j.wL)}
-      {limbPair(j.sR, j.eR, j.wR)}
+      {leg(j.hL, j.kL, j.aL, -8)}
+      {leg(j.hR, j.kR, j.aR, 8)}
+      <g transform={mapToRig}>
+        <path d={HEAD} fill={C.base} stroke={C.line} strokeWidth={1.1 / MAP_SCALE} />
+        {half(false)}
+        {half(true)}
+      </g>
+      {arm(j.sL, j.eL, j.wL)}
+      {arm(j.sR, j.eR, j.wR)}
     </g>
   );
 }
@@ -156,7 +179,7 @@ function EquipView({ e, at }: { e: Equip; at: (name: string) => Vec }): ReactNod
     case 'barbell': case 'ezbar': {
       const p = off(at(e.at), e.dx, e.dy);
       const r = e.kind === 'barbell' ? 14 : 11;
-      return <g><circle cx={p[0]} cy={p[1]} r={r} fill={C.plate} stroke={C.rim} strokeWidth={1.6} /><circle cx={p[0]} cy={p[1]} r={3} fill={C.metal} /></g>;
+      return <g><circle cx={p[0]} cy={p[1]} r={r} fill={C.plate} stroke={C.rim} strokeWidth={1.8} /><circle cx={p[0]} cy={p[1]} r={r - 5} fill="none" stroke={C.padEdge} strokeWidth={1} /><circle cx={p[0]} cy={p[1]} r={2.6} fill={C.metal} /></g>;
     }
     case 'dumbbell': {
       const p = off(at(e.at), e.dx, e.dy);
@@ -184,7 +207,7 @@ function EquipView({ e, at }: { e: Equip; at: (name: string) => Vec }): ReactNod
     }
     case 'roller': {
       const p = off(at(e.at), e.dx, e.dy);
-      return <circle cx={p[0]} cy={p[1]} r={6} fill={C.pad} stroke={C.rim} strokeWidth={1.2} />;
+      return <circle cx={p[0]} cy={p[1]} r={6} fill={C.pad} stroke={C.padEdge} strokeWidth={1.6} />;
     }
     case 'bar':
       return <g><line x1={e.at[0] - 16} y1={e.at[1]} x2={e.at[0] + 16} y2={e.at[1]} stroke={C.metal} strokeWidth={3} strokeLinecap="round" /><circle cx={e.at[0]} cy={e.at[1]} r={3.4} fill={C.rim} /></g>;
@@ -193,7 +216,8 @@ function EquipView({ e, at }: { e: Equip; at: (name: string) => Vec }): ReactNod
       return (
         <g>
           {legs.map((p, i) => <line key={i} x1={p[0]} y1={p[1]} x2={p[0]} y2={FLOOR_Y} stroke={C.floor} strokeWidth={3} />)}
-          <line x1={e.from[0]} y1={e.from[1]} x2={e.to[0]} y2={e.to[1]} stroke={C.pad} strokeWidth={9} strokeLinecap="round" />
+          <line x1={e.from[0]} y1={e.from[1]} x2={e.to[0]} y2={e.to[1]} stroke={C.padEdge} strokeWidth={10} strokeLinecap="round" />
+          <line x1={e.from[0]} y1={e.from[1]} x2={e.to[0]} y2={e.to[1]} stroke={C.pad} strokeWidth={7.6} strokeLinecap="round" />
         </g>
       );
     }
@@ -205,7 +229,7 @@ function EquipView({ e, at }: { e: Equip; at: (name: string) => Vec }): ReactNod
     case 'rail':
       return <line x1={e.from[0]} y1={e.from[1]} x2={e.to[0]} y2={e.to[1]} stroke={C.floor} strokeWidth={4} strokeLinecap="round" />;
     case 'stack':
-      return <rect x={e.at[0] - 8} y={e.at[1]} width={16} height={FLOOR_Y - e.at[1]} fill={C.pad} />;
+      return <rect x={e.at[0] - 8} y={e.at[1]} width={16} height={FLOOR_Y - e.at[1]} fill={C.pad} stroke={C.padEdge} />;
   }
 }
 
