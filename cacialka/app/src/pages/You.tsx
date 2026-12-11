@@ -143,8 +143,9 @@ function Setting({ label, hint, children }: { label: string; hint?: string; chil
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full after:absolute after:-inset-2 after:content-[''] transition-colors duration-200 ${on ? 'bg-good' : 'bg-white/15'}`}>
-      <span className={`absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform duration-200 ease-out ${on ? 'translate-x-[22px]' : 'translate-x-[2px]'}`} />
+      className={`relative block h-[31px] w-[51px] shrink-0 rounded-full p-0 after:absolute after:-inset-2 after:content-[''] transition-colors duration-200 ${on ? 'bg-good' : 'bg-white/15'}`}>
+      {/* left-[2px] pins the knob: without it Safari starts it from the button's centre and it slides out of the track. */}
+      <span className={`pointer-events-none absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-transform duration-200 ease-out ${on ? 'translate-x-[20px]' : 'translate-x-0'}`} />
     </button>
   );
 }
