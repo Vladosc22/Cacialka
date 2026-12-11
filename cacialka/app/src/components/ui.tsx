@@ -4,6 +4,7 @@ import type { Exercise } from '../db/types';
 import { MuscleFigure } from './Body';
 import { photosFor } from '../data/photos';
 import { hasAnimation } from '../animation/library';
+import { has3D, poster3D } from './Anim3D';
 import { ExerciseAnimation } from './ExerciseAnimation';
 
 // ---------- Toasts & confirm dialog ----------
@@ -165,7 +166,7 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 }
 
 /** Picture source for an exercise: the user's own image, then the bundled photo, else none (muscle map). */
-export const artSrc = (ex: Exercise | undefined) => ex?.image ?? (ex ? photosFor(ex.id)[0] : undefined);
+export const artSrc = (ex: Exercise | undefined) => ex?.image ?? (ex ? photosFor(ex.id)[0] ?? (has3D(ex) ? poster3D(ex.id) : undefined) : undefined);
 
 /** Exercise picture: the user's own image, a real photo of the movement, or the generated muscle illustration. */
 export function ExerciseArt({ ex, className = '', crop, figureClass, compact }: { ex: Exercise | undefined; className?: string; crop?: 'upper' | 'lower' | 'full'; figureClass?: string; compact?: boolean }) {

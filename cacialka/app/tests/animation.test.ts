@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANIMATIONS } from '../src/animation/library';
 import { ik, lerpPose, repPhase, solveFront, solveSide, type Vec } from '../src/animation/rig';
 import { SEED_EXERCISES } from '../src/data/exercises';
-import { HAS_3D } from '../src/animation/has3d';
+import anim3d from '../src/animation/anim3d.json';
 
 const inFrame = (p: Vec) => p[0] >= -10 && p[0] <= 220 && p[1] >= -40 && p[1] <= 164;
 
@@ -45,10 +45,12 @@ describe('exercise animations', () => {
     }
   });
 
-  it('3D list only names built-in exercises', async () => {
-    const { SCENES } = await import('../src/components/Exercise3D');
-    expect([...HAS_3D].sort()).toEqual(Object.keys(SCENES).sort());
-    for (const id of HAS_3D) expect(SEED_EXERCISES.some((e) => e.id === id)).toBe(true);
+  it('every pre-rendered 3D loop names a built-in exercise and has its files', () => {
+    const files = new Set(Object.keys(import.meta.glob('../public/anim3d/*.webp')).map((p) => p.replace('../public/anim3d/', '')));
+    for (const id of Object.keys(anim3d.items)) {
+      expect(SEED_EXERCISES.some((e) => e.id === id), id).toBe(true);
+      expect(files.has(`${id}.webp`) && files.has(`${id}-poster.webp`), id).toBe(true);
+    }
   });
 
   it('angles rotate the short way round', () => {

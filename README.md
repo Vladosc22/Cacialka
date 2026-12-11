@@ -26,6 +26,7 @@ routines, a training calendar, automatic personal records, an interactive front/
 | **Progression targets** | Double progression from your rep range: once every set hits the top of the range it suggests the next weight (+2.5 kg barbell/machine, +2 kg dumbbells, +5 lb in lb mode) back at the bottom of the range, otherwise one more rep per set; **Apply** fills the sets in |
 | **Rest timer** | Starts when a set is ticked; −15 / +15 / Skip; per-exercise rest; sound, and an optional notification when the app is in the background |
 | **Exercise library** | 51 built-in exercises (46 with real start/finish photos, 1 with a start/finish drawing); tap any exercise for a quick-look popup with the movement, muscles and steps, two-column cards, muscle-figure filters, search, filters (equipment, type, movement pattern, secondary muscles), sorting, saved exercises, recently performed; create / edit / delete your own, with your own photo |
+| **3D demonstrations** | Every built-in exercise shows a realistic 3D body (Quaternius base model, CC0) doing the movement on a loop, with the worked muscles in red and assisting muscles darker red, map-style seams between muscles, and the equipment. Pre-rendered, so it plays like a GIF; still image on cards |
 | **Exercise animations** | All 51 built-in exercises have an original animated demonstration in the same anatomy style as the muscle map (dark muscle regions, worked muscles in red) moving through the rep (start → finish → start) with the main muscle in red and assisting muscles in pink, plus simple equipment. Switch to real photos where available; still diagrams on cards; respects reduced motion |
 | **Routines** | Templates with sets, rep targets, weight, RPE, rest and notes; create, edit, duplicate, delete, reorder; start in one tap; save any workout as a routine |
 | **Preloaded program** | 4-day upper/lower split — Upper 1 (Mon), Lower 1 (Tue), Upper 2 (Thu), Lower 2 (Fri) — scheduled for 8 weeks |
@@ -52,7 +53,7 @@ routines, a training calendar, automatic personal records, an interactive front/
 | Icons | [Lucide](https://lucide.dev) | 0.460.0 | Consistent line icons |
 | Anatomy | Hand-drawn SVG (`src/components/Body.tsx`) | — | Tappable, mirrored muscle regions |
 | Exercise animations | Original procedural SVG rig (`src/animation/`) | — | Keyframes + inverse kinematics; no external assets |
-| 3D prototype | [Three.js](https://threejs.org) (lazy-loaded) | 0.187.0 | Bench press in real-time 3D ("3D (beta)" tab); original procedural model |
+| 3D exercise loops | [Three.js](https://threejs.org) (build-time only) + Quaternius base model (CC0) | 0.187.0 | Every exercise pre-rendered as a looping 3D "GIF" (`npm run render:3d`); the phone just plays a sprite sheet |
 | Offline / install | Web App Manifest + hand-written service worker | — | PWA: Home Screen app, offline use |
 | Device APIs | Screen Wake Lock, Notifications, Web Audio, Vibration | — | Gym-friendly logging and rest alerts |
 | Unit tests | [Vitest](https://vitest.dev) + `fake-indexeddb` | 2.1.9 / 6.2.9 | Stats, PR detection, muscle activity, streaks, seed, photos |

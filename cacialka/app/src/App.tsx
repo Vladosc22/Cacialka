@@ -22,6 +22,8 @@ import Journal from './pages/Journal';
 const Progress = lazy(() => import('./pages/Progress'));
 // Dev-only page; the conditional lets the production build drop it entirely.
 const AnimationGallery = import.meta.env.DEV ? lazy(() => import('./pages/AnimationGallery')) : null;
+const ModelLab = import.meta.env.DEV ? lazy(() => import('./pages/ModelLab')) : null;
+const Render3D = import.meta.env.DEV ? lazy(() => import('./pages/Render3D')) : null;
 
 const NAV = [
   { to: '/', label: 'Home', icon: House },
@@ -57,6 +59,8 @@ export default function App() {
             <Route path="/you" element={<You />} />
             <Route path="/journal" element={<Journal />} />
             {AnimationGallery && <Route path="/dev/animations" element={<AnimationGallery />} />}
+            {ModelLab && <Route path="/dev/model" element={<ModelLab />} />}
+            {Render3D && <Route path="/dev/render3d" element={<Render3D />} />}
             <Route path="*" element={<Home />} />
           </Routes>
         </Suspense>

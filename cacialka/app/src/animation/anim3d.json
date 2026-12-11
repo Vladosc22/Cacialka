@@ -1,0 +1,165 @@
+{
+  "layout": {
+    "cols": 6,
+    "rows": 7,
+    "w": 540,
+    "h": 405,
+    "posterW": 360,
+    "posterH": 270
+  },
+  "items": {
+    "bench-press": {
+      "seconds": 2.6
+    },
+    "lateral-raise": {
+      "seconds": 2.6
+    },
+    "squat": {
+      "seconds": 2.6
+    },
+    "hyperextension": {
+      "seconds": 2.6
+    },
+    "arnold-press": {
+      "seconds": 2.6
+    },
+    "barbell-curl": {
+      "seconds": 2.6
+    },
+    "barbell-row": {
+      "seconds": 2.6
+    },
+    "db-curl": {
+      "seconds": 2.6
+    },
+    "bicycle-crunch": {
+      "seconds": 2.6
+    },
+    "bulgarian-split-squat": {
+      "seconds": 2.6
+    },
+    "cable-crunch": {
+      "seconds": 2.6
+    },
+    "cable-fly": {
+      "seconds": 2.6
+    },
+    "chest-press-machine": {
+      "seconds": 2.6
+    },
+    "chest-supported-row": {
+      "seconds": 2.6
+    },
+    "lat-pulldown-close": {
+      "seconds": 2.6
+    },
+    "deadlift": {
+      "seconds": 2.6
+    },
+    "dips": {
+      "seconds": 2.6
+    },
+    "db-bench-press": {
+      "seconds": 2.6
+    },
+    "skull-crusher": {
+      "seconds": 2.6
+    },
+    "face-pull": {
+      "seconds": 2.6
+    },
+    "hack-squat": {
+      "seconds": 2.6
+    },
+    "hammer-curl": {
+      "seconds": 2.6
+    },
+    "hanging-leg-raise": {
+      "seconds": 2.6
+    },
+    "abductor-machine": {
+      "seconds": 2.6
+    },
+    "adductor-machine": {
+      "seconds": 2.6
+    },
+    "hip-thrust": {
+      "seconds": 2.6
+    },
+    "incline-bench-press": {
+      "seconds": 2.6
+    },
+    "incline-db-curl": {
+      "seconds": 2.6
+    },
+    "incline-db-press": {
+      "seconds": 2.6
+    },
+    "lat-pulldown": {
+      "seconds": 2.6
+    },
+    "lateral-raise-machine": {
+      "seconds": 2.6
+    },
+    "leg-extension": {
+      "seconds": 2.6
+    },
+    "leg-press": {
+      "seconds": 2.6
+    },
+    "lying-leg-curl": {
+      "seconds": 2.6
+    },
+    "pec-deck": {
+      "seconds": 2.6
+    },
+    "overhead-press": {
+      "seconds": 2.6
+    },
+    "overhead-triceps-extension": {
+      "seconds": 2.6
+    },
+    "plank": {
+      "seconds": 3.2
+    },
+    "pull-up": {
+      "seconds": 2.6
+    },
+    "push-up": {
+      "seconds": 2.6
+    },
+    "reverse-crunch": {
+      "seconds": 2.6
+    },
+    "romanian-deadlift": {
+      "seconds": 2.6
+    },
+    "seated-cable-row": {
+      "seconds": 2.6
+    },
+    "seated-calf-raise": {
+      "seconds": 2.6
+    },
+    "seated-face-pull": {
+      "seconds": 2.6
+    },
+    "seated-leg-curl": {
+      "seconds": 2.6
+    },
+    "db-shoulder-press": {
+      "seconds": 2.6
+    },
+    "standing-calf-raise": {
+      "seconds": 2.6
+    },
+    "triceps-pushdown": {
+      "seconds": 2.6
+    },
+    "walking-lunge": {
+      "seconds": 2.6
+    },
+    "wrist-curl": {
+      "seconds": 2.6
+    }
+  }
+}

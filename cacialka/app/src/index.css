@@ -46,6 +46,13 @@ input[type='number'] { -moz-appearance: textfield; }
 .anim-fade { animation: fade-in 200ms ease-out; }
 .anim-toast { animation: toast-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
 @media (min-width: 768px) { .anim-sheet { animation: modal-in 200ms cubic-bezier(0.23, 1, 0.32, 1); } }
+/* Pre-rendered 3D exercise loops: step through a sprite sheet like a GIF. */
+.anim3d { background-repeat: no-repeat; background-position: 0% 0%; }
+@keyframes anim3d-x { from { background-position-x: 0%; } to { background-position-x: 100%; } }
+@keyframes anim3d-y { from { background-position-y: 0%; } to { background-position-y: 100%; } }
+/* Reduced motion: hold the finish position (frame 21 of 42 = column 3, row 3 of the 6 × 7 grid). */
+@media (prefers-reduced-motion: reduce) { .anim3d { animation: none !important; background-position: 60% 50% !important; } }
+
 /* Start → finish photo loop on the exercise page. */
 @keyframes photo-loop { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
 .photo-loop { animation: photo-loop 2.6s ease-in-out infinite; }
