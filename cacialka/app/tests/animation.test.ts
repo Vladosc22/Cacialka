@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANIMATIONS } from '../src/animation/library';
 import { ik, lerpPose, repPhase, solveFront, solveSide, type Vec } from '../src/animation/rig';
 import { SEED_EXERCISES } from '../src/data/exercises';
+import { HAS_3D } from '../src/animation/has3d';
 
 const inFrame = (p: Vec) => p[0] >= -10 && p[0] <= 220 && p[1] >= -40 && p[1] <= 164;
 
@@ -42,6 +43,12 @@ describe('exercise animations', () => {
       expect(a[0]).toBeCloseTo(102, 3);
       expect(a[1]).toBeCloseTo(156, 3);
     }
+  });
+
+  it('3D list only names built-in exercises', async () => {
+    const { SCENES } = await import('../src/components/Exercise3D');
+    expect([...HAS_3D].sort()).toEqual(Object.keys(SCENES).sort());
+    for (const id of HAS_3D) expect(SEED_EXERCISES.some((e) => e.id === id)).toBe(true);
   });
 
   it('angles rotate the short way round', () => {

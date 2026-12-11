@@ -52,6 +52,7 @@ routines, a training calendar, automatic personal records, an interactive front/
 | Icons | [Lucide](https://lucide.dev) | 0.460.0 | Consistent line icons |
 | Anatomy | Hand-drawn SVG (`src/components/Body.tsx`) | — | Tappable, mirrored muscle regions |
 | Exercise animations | Original procedural SVG rig (`src/animation/`) | — | Keyframes + inverse kinematics; no external assets |
+| 3D prototype | [Three.js](https://threejs.org) (lazy-loaded) | 0.187.0 | Bench press in real-time 3D ("3D (beta)" tab); original procedural model |
 | Offline / install | Web App Manifest + hand-written service worker | — | PWA: Home Screen app, offline use |
 | Device APIs | Screen Wake Lock, Notifications, Web Audio, Vibration | — | Gym-friendly logging and rest alerts |
 | Unit tests | [Vitest](https://vitest.dev) + `fake-indexeddb` | 2.1.9 / 6.2.9 | Stats, PR detection, muscle activity, streaks, seed, photos |
